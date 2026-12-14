@@ -1,0 +1,1394 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light" />
+<link rel="icon" href="data:," />
+<title>SQL Practice</title>
+<style>
+  :root{
+    --blue:#2563eb; --blue-dark:#1d4ed8; --navy:#0f2040; --ink:#17233b; --muted:#5b6b84;
+    --line:#dbe3ef; --bg:#f4f7fc; --card:#ffffff; --green:#16a34a; --green-bg:#e8f7ee;
+    --red:#dc2626; --red-bg:#fdecec; --amber:#d97706; --amber-bg:#fdf3e3; --chip:#eef3fd;
+    --editor:#1e2433; --editor-line:#39415a;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;font-family:"Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;
+    background:var(--bg);color:var(--ink);font-size:16px;line-height:1.55;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));}
+  button{font:inherit;cursor:pointer;min-height:40px;border-radius:9px;border:1px solid var(--line);
+    background:#fff;color:var(--ink);padding:8px 16px;font-weight:600}
+  button:hover{border-color:#b9c8e2}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  .btn-primary{background:var(--blue);border-color:var(--blue);color:#fff}
+  .btn-primary:hover{background:var(--blue-dark)}
+  .btn-green{background:var(--green);border-color:var(--green);color:#fff}
+  .btn-green:hover{background:#12813c}
+  .btn-ghost{background:transparent;border-color:transparent;color:var(--blue)}
+  .btn-sm{min-height:36px;padding:5px 12px;font-size:14px}
+  code,pre,.mono{font-family:ui-monospace,"Cascadia Code",Consolas,"Courier New",monospace}
+  code{background:var(--chip);padding:1px 6px;border-radius:5px;font-size:.92em}
+
+  /* ---------- top bar ---------- */
+  .topbar{position:sticky;top:0;z-index:30;background:var(--navy);color:#fff;
+    display:flex;align-items:center;gap:14px;padding:10px 18px;flex-wrap:wrap}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:19px;letter-spacing:.2px}
+  .brand .logo{background:var(--blue);color:#fff;border-radius:8px;padding:3px 9px;font-size:15px;
+    font-family:ui-monospace,Consolas,monospace}
+  .topbar .spacer{flex:1}
+  .topbar .meta{color:#bcd0f5;font-size:14px}
+  .timer-chip{background:#1b3560;border:1px solid #2c4a7d;color:#fff;border-radius:999px;
+    padding:5px 14px;font-weight:700;font-variant-numeric:tabular-nums;font-size:15px}
+  .timer-chip.low{background:#7f1d1d;border-color:#b91c1c}
+
+  .wrap{max-width:1180px;margin:0 auto;padding:26px 18px 60px}
+  h1{font-size:30px;margin:0 0 6px}
+  h2{font-size:21px;margin:0 0 10px}
+  h3{font-size:16px;margin:22px 0 8px}
+  .sub{color:var(--muted);margin:0 0 22px}
+
+  /* ---------- dashboard ---------- */
+  .dash-grid{display:grid;grid-template-columns:1fr 320px;gap:20px;align-items:start}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;
+    box-shadow:0 1px 3px rgba(15,32,64,.05)}
+  .progress-row{display:flex;gap:26px;flex-wrap:wrap;margin-bottom:6px}
+  .stat b{font-size:24px;display:block;line-height:1.15}
+  .stat span{color:var(--muted);font-size:13px}
+  .bar{height:10px;background:#e6edf8;border-radius:99px;overflow:hidden;margin:14px 0 4px}
+  .bar>i{display:block;height:100%;background:var(--green);border-radius:99px;transition:width .4s}
+  table.qtable{width:100%;border-collapse:collapse}
+  .qtable th{text-align:left;color:var(--muted);font-size:13px;text-transform:uppercase;
+    letter-spacing:.5px;padding:10px 10px;border-bottom:2px solid var(--line)}
+  .qtable td{padding:13px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+  .qtable tr:last-child td{border-bottom:none}
+  .qtable .qtitle{font-weight:650}
+  .qtable .qtitle small{display:block;color:var(--muted);font-weight:400;font-size:13px}
+  .pill{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12.5px;font-weight:700;white-space:nowrap}
+  .pill-topic{background:var(--chip);color:var(--blue-dark)}
+  .pill-solved{background:var(--green-bg);color:var(--green)}
+  .pill-attempted{background:var(--amber-bg);color:var(--amber)}
+  .pill-none{background:#eef1f6;color:var(--muted)}
+  .test-card{background:linear-gradient(150deg,#12306b,#2563eb);color:#fff;border:none}
+  .test-card h2{color:#fff}
+  .test-card p{color:#d6e4ff;margin:0 0 14px}
+  .test-card .btn-green{width:100%;font-size:16px;padding:12px}
+  .test-card .best{margin-top:14px;font-size:14px;color:#d6e4ff}
+  .test-card .best b{color:#fff}
+  .test-card .review-link{margin-top:10px;width:100%;background:rgba(255,255,255,.14);
+    border-color:rgba(255,255,255,.4);color:#fff}
+
+  /* ---------- practice split ---------- */
+  .practice-wrap{max-width:1400px;margin:0 auto;padding:16px 16px 50px}
+  .palette{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+  .palette .pal-label{font-weight:700;margin-right:2px}
+  .pal-btn{width:42px;height:42px;padding:0;border-radius:10px;font-weight:800;background:#fff}
+  .pal-btn.attempted{background:var(--amber-bg);border-color:var(--amber);color:var(--amber)}
+  .pal-btn.submitted{background:var(--green-bg);border-color:var(--green);color:var(--green)}
+  .pal-btn.current{outline:3px solid var(--blue);outline-offset:1px}
+  .palette .legend{color:var(--muted);font-size:13px;margin-left:6px}
+  .split{display:grid;grid-template-columns:minmax(0,44fr) minmax(0,56fr);gap:16px;align-items:start}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:14px;
+    box-shadow:0 1px 3px rgba(15,32,64,.05);overflow:hidden}
+  .panel-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+    padding:13px 18px;border-bottom:1px solid var(--line);background:#fbfcfe}
+  .panel-head .ptitle{font-weight:800;font-size:17px}
+  .panel-body{padding:18px 20px 22px}
+  .statement p{margin:0 0 12px}
+  .fd-box{background:#f8faff;border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin:12px 0}
+  .fd-box ul{margin:4px 0;padding-left:20px}
+  .schema-line{font-family:ui-monospace,Consolas,monospace;background:#0f2040;color:#cfe2ff;
+    border-radius:9px;padding:10px 14px;font-size:14px;overflow-x:auto;white-space:nowrap;margin:8px 0}
+  .data-table{border-collapse:collapse;margin:8px 0 4px;font-size:14px;max-width:100%}
+  .data-table th,.data-table td{border:1px solid var(--line);padding:6px 11px;text-align:left;white-space:nowrap}
+  .data-table th{background:#eef3fd;font-weight:700}
+  .table-scroll{overflow-x:auto}
+  .target-list{margin:6px 0;padding-left:20px}
+  .target-list li{margin:5px 0}
+  .note{color:var(--muted);font-size:14px}
+  .hint-box{background:var(--amber-bg);border:1px solid #f0d9ae;border-radius:10px;padding:13px 16px;margin-top:16px}
+  .solution-box{background:#f2f8f3;border:1px solid #bfe3cc;border-radius:10px;padding:13px 16px;margin-top:16px}
+  .solution-box pre{background:var(--editor);color:#dbe7ff;border-radius:9px;padding:14px;overflow-x:auto;font-size:13.5px;line-height:1.5}
+  .help-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+
+  /* editor */
+  .editor-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 14px;
+    background:#161c2b;color:#dbe7ff}
+  .lang-select{background:#232b40;color:#fff;border:1px solid var(--editor-line);border-radius:8px;
+    padding:6px 10px;font-weight:700;min-height:36px}
+  .editor-head .spacer{flex:1}
+  .editor-head button{background:#232b40;border-color:var(--editor-line);color:#dbe7ff}
+  .editor-box{display:flex;background:var(--editor);height:340px}
+  .gutter{padding:14px 0;text-align:right;color:#69779c;font-family:ui-monospace,Consolas,monospace;
+    font-size:14px;line-height:1.55;min-width:44px;padding-right:10px;overflow:hidden;user-select:none;white-space:pre;
+    border-right:1px solid var(--editor-line)}
+  textarea.code{flex:1;background:transparent;border:none;outline:none;resize:none;color:#e8efff;
+    font-family:ui-monospace,"Cascadia Code",Consolas,monospace;font-size:14.5px;line-height:1.55;
+    padding:14px 16px;white-space:pre;overflow:auto;tab-size:2}
+  .action-bar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:13px 16px;
+    border-top:1px solid var(--line);background:#fbfcfe}
+  .action-bar .spacer{flex:1}
+  .action-bar .kbd-note{color:var(--muted);font-size:13px}
+  .tabs{display:flex;gap:4px;padding:10px 14px 0;border-top:1px solid var(--line)}
+  .tab-btn{border:none;background:transparent;border-radius:9px 9px 0 0;color:var(--muted);
+    padding:9px 16px;font-weight:700}
+  .tab-btn.active{background:var(--chip);color:var(--blue-dark)}
+  .tab-panel{padding:16px 18px 20px;min-height:130px}
+  .tc{border:1px solid var(--line);border-radius:10px;padding:11px 14px;margin-bottom:9px}
+  .tc.pass{border-color:#bfe3cc;background:#f6fcf8}
+  .tc.fail{border-color:#f3c2c2;background:#fff8f8}
+  .tc .tc-head{display:flex;gap:9px;align-items:center;font-weight:700;flex-wrap:wrap}
+  .tc .mark{width:24px;height:24px;border-radius:50%;display:inline-flex;align-items:center;
+    justify-content:center;color:#fff;font-size:14px;flex:none}
+  .tc.pass .mark{background:var(--green)} .tc.fail .mark{background:var(--red)}
+  .tc .tc-detail{color:var(--muted);font-size:14px;margin-top:5px}
+  .diff-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:10px}
+  .diff-grid h4{margin:0 0 4px;font-size:13px;text-transform:uppercase;letter-spacing:.4px;color:var(--muted)}
+  .verdict{border-radius:11px;padding:14px 17px;font-weight:700;margin-bottom:14px;font-size:16px}
+  .verdict.ok{background:var(--green-bg);color:#0e6b31;border:1px solid #bfe3cc}
+  .verdict.bad{background:var(--red-bg);color:#991b1b;border:1px solid #f3c2c2}
+  .verdict.part{background:var(--amber-bg);color:#92400e;border:1px solid #f0d9ae}
+  .error-box{background:var(--red-bg);border:1px solid #f3c2c2;color:#7f1d1d;border-radius:10px;
+    padding:12px 15px;font-family:ui-monospace,Consolas,monospace;font-size:13.5px;white-space:pre-wrap;word-break:break-word}
+  .empty-note{color:var(--muted);padding:8px 0}
+  .output-title{font-weight:800;margin:14px 0 2px}
+  .output-title:first-child{margin-top:0}
+
+  /* MCQ */
+  .mcq-option{display:flex;gap:12px;align-items:flex-start;border:1.5px solid var(--line);
+    border-radius:11px;padding:13px 16px;margin-bottom:11px;cursor:pointer;background:#fff}
+  .mcq-option:hover{border-color:#b9c8e2}
+  .mcq-option.selected{border-color:var(--blue);background:#f2f7ff}
+  .mcq-option.correct{border-color:var(--green);background:var(--green-bg)}
+  .mcq-option.wrong{border-color:var(--red);background:var(--red-bg)}
+  .mcq-option input{margin-top:4px;width:19px;height:19px;accent-color:var(--blue);flex:none}
+
+  /* instructions / result */
+  .instr-list{padding-left:22px} .instr-list li{margin:9px 0}
+  .score-hero{text-align:center;padding:30px 20px}
+  .score-hero .big{font-size:56px;font-weight:850;line-height:1;color:var(--navy)}
+  .score-hero .of{color:var(--muted);font-size:17px}
+  .result-table{width:100%;border-collapse:collapse}
+  .result-table th{text-align:left;color:var(--muted);font-size:13px;text-transform:uppercase;
+    letter-spacing:.5px;padding:9px 10px;border-bottom:2px solid var(--line)}
+  .result-table td{padding:12px 10px;border-bottom:1px solid var(--line)}
+  .nav-row{display:flex;gap:12px;flex-wrap:wrap;margin-top:16px}
+  .nav-row .spacer{flex:1}
+
+  /* modal */
+  .modal-bg{position:fixed;inset:0;background:rgba(10,22,45,.55);z-index:60;
+    display:flex;align-items:center;justify-content:center;padding:18px}
+  .modal{background:#fff;border-radius:16px;max-width:460px;width:100%;padding:26px}
+  .modal h2{margin-bottom:8px}
+  .modal .nav-row{margin-top:20px}
+  .hidden{display:none!important}
+
+  @media (max-width:900px){
+    .dash-grid{grid-template-columns:minmax(0,1fr)}
+    .dash-grid>*{min-width:0}
+    .test-card{order:-1}
+    .card{min-width:0}
+    .split{grid-template-columns:minmax(0,1fr)}
+    .editor-box{height:300px}
+    h1{font-size:25px}
+    .diff-grid{grid-template-columns:1fr}
+    /* question + result tables become stacked cards on phones */
+    .qtable thead,.result-table thead{display:none}
+    .qtable,.qtable tbody,.qtable tr,.qtable td,
+    .result-table,.result-table tbody,.result-table tr,.result-table td{display:block;width:100%}
+    .qtable tr,.result-table tr{padding:14px 6px;border-bottom:1px solid var(--line)}
+    .qtable tr:last-child,.result-table tr:last-child{border-bottom:none}
+    .qtable td,.result-table td{border-bottom:none;padding:3px 4px}
+    .qtable td:first-child,.result-table td:first-child{color:var(--muted);font-weight:800;font-size:13px}
+    .qtable td:last-child button,.result-table td:last-child button{width:100%;margin-top:8px}
+    .wrap{padding:20px 14px 50px}
+    .practice-wrap{padding:12px 10px 44px}
+    .panel-body{padding:16px 15px 20px}
+  }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="modal-root"></div>
+
+<script>
+"use strict";
+/* ================================================================
+   SQL Practice — Testpad-style practice + test mode
+   Engine: sql.js (SQLite WASM) via CDN, built-in fallback engine.
+   ================================================================ */
+
+/* ---------------- Questions data ---------------- */
+var QUESTIONS = [
+{
+  id:"q1", topic:"1NF", marks:5, type:"coding",
+  title:"Student Courses ko 1NF me convert karo",
+  why:"<p>Neeche wali table <b>1NF me nahi hai</b>, kyunki <code>courses</code> cell me comma laga ke kai values ghusayi hui hain. 1NF ka rule: <b>har cell me sirf ek (atomic) value</b>.</p><p><b>Task:</b> Ek nayi table <code>StudentCourse</code> banao jisme har course ki alag row ho, aur sahi data INSERT karo.</p>",
+  source:{name:"StudentRaw", columns:["student_id","name","courses"],
+    rows:[[101,"Adarsh","Java, DBMS"],[102,"Rahul","Java"],[103,"Priya","DBMS, SQL, Java"]]},
+  targets:[{name:"StudentCourse", columns:["student_id","name","course"], pk:["student_id","course"],
+    rows:[[101,"Adarsh","Java"],[101,"Adarsh","DBMS"],[102,"Rahul","Java"],[103,"Priya","DBMS"],[103,"Priya","SQL"],[103,"Priya","Java"]]}],
+  hiddenCheck:"atomic", atomicColumn:"course",
+  starter:"-- Q1: StudentRaw ko 1NF me convert karo\n-- Step 1: StudentCourse(student_id, name, course) table banao\n--         Primary Key = (student_id, course)\n-- Step 2: Har course ki alag row INSERT karo (total 6 rows)\n\nSELECT * FROM StudentRaw;\n",
+  hint:"Ek student ke jitne courses, utni rows. Adarsh ki 2 rows (Java, DBMS), Rahul ki 1, Priya ki 3 — total 6. Table banate time PRIMARY KEY (student_id, course) likhna mat bhoolna, kyunki akela student_id ab unique nahi hai.",
+  solution:"CREATE TABLE StudentCourse (\n    student_id INT,\n    name VARCHAR(50),\n    course VARCHAR(50),\n    PRIMARY KEY (student_id, course)\n);\n\nINSERT INTO StudentCourse VALUES\n(101, 'Adarsh', 'Java'),\n(101, 'Adarsh', 'DBMS'),\n(102, 'Rahul', 'Java'),\n(103, 'Priya', 'DBMS'),\n(103, 'Priya', 'SQL'),\n(103, 'Priya', 'Java');",
+  explanation:"Repeating group (comma wali values) ko alag-alag rows me tod diya — ab har cell me ek hi value hai, yahi 1NF hai. Naam abhi bhi repeat ho raha hai, wo problem 2NF me solve hoti hai."
+},
+{
+  id:"q2", topic:"1NF", marks:5, type:"coding",
+  title:"Employee Phones — 1NF",
+  why:"<p><code>phones</code> column me ek employee ke kai phone numbers ek hi cell me hain — ye <b>repeating group</b> hai, 1NF violate hota hai.</p><p><b>Task:</b> <code>EmployeePhone</code> table banao jisme har phone number ki alag row ho.</p>",
+  source:{name:"EmployeeRaw", columns:["emp_id","emp_name","phones"],
+    rows:[[1,"Amit","98765, 91234"],[2,"Neha","99887"],[3,"Karan","90001, 90002, 90003"]]},
+  targets:[{name:"EmployeePhone", columns:["emp_id","emp_name","phone"], pk:["emp_id","phone"],
+    rows:[[1,"Amit","98765"],[1,"Amit","91234"],[2,"Neha","99887"],[3,"Karan","90001"],[3,"Karan","90002"],[3,"Karan","90003"]]}],
+  hiddenCheck:"atomic", atomicColumn:"phone",
+  starter:"-- Q2: EmployeeRaw ko 1NF me convert karo\n-- Step 1: EmployeePhone(emp_id, emp_name, phone) table banao\n--         Primary Key = (emp_id, phone)\n-- Step 2: Har phone number ki alag row INSERT karo (total 6 rows)\n\nSELECT * FROM EmployeeRaw;\n",
+  hint:"Amit ke 2 number = 2 rows, Neha ka 1, Karan ke 3 — total 6 rows. Phone ko VARCHAR rakho (number pehle 0 se bhi shuru ho sakta hai).",
+  solution:"CREATE TABLE EmployeePhone (\n    emp_id INT,\n    emp_name VARCHAR(50),\n    phone VARCHAR(15),\n    PRIMARY KEY (emp_id, phone)\n);\n\nINSERT INTO EmployeePhone VALUES\n(1, 'Amit', '98765'),\n(1, 'Amit', '91234'),\n(2, 'Neha', '99887'),\n(3, 'Karan', '90001'),\n(3, 'Karan', '90002'),\n(3, 'Karan', '90003');",
+  explanation:"Har phone number apni row me aa gaya, koi cell me comma nahi raha — table 1NF me hai."
+},
+{
+  id:"q3", topic:"2NF", marks:5, type:"coding",
+  title:"Orders — Partial Dependency hatao (2NF)",
+  why:"<p>Is table ki key hai <code>(order_id, product_id)</code>, lekin <code>product_name</code> sirf <code>product_id</code> par depend karta hai — ye <b>partial dependency</b> hai, isliye table 2NF me nahi hai. Notice karo 'Mouse' do baar repeat ho raha hai.</p><p><b>Task:</b> Table ko 2NF me todo — <code>Products</code> aur <code>OrderItems</code> banao, data <code>OrderRaw</code> se bharo.</p>",
+  source:{name:"OrderRaw", columns:["order_id","product_id","product_name","quantity"],
+    rows:[[1,10,"Mouse",2],[1,11,"Keyboard",1],[2,10,"Mouse",1],[3,12,"Monitor",1]]},
+  targets:[
+    {name:"Products", columns:["product_id","product_name"], pk:["product_id"],
+     rows:[[10,"Mouse"],[11,"Keyboard"],[12,"Monitor"]]},
+    {name:"OrderItems", columns:["order_id","product_id","quantity"], pk:["order_id","product_id"],
+     rows:[[1,10,2],[1,11,1],[2,10,1],[3,12,1]]}],
+  hidden:{sourceRows:[[5,20,"Pen",3],[5,21,"Notebook",2],[6,20,"Pen",1]],
+    targetRows:[[[20,"Pen"],[21,"Notebook"]],[[5,20,3],[5,21,2],[6,20,1]]]},
+  starter:"-- Q3: OrderRaw ko 2NF me convert karo\n-- Step 1: Products(product_id, product_name) banao, PK = product_id\n-- Step 2: OrderItems(order_id, product_id, quantity) banao,\n--         PK = (order_id, product_id)\n-- Step 3: INSERT INTO ... SELECT DISTINCT ... FROM OrderRaw\n--         se dono tables me data bharo\n\nSELECT * FROM OrderRaw;\n",
+  hint:"product_name sirf product_id se pata chalta hai, isliye wo Products table me jayega. quantity dono (order + product) par depend hai, wo OrderItems me rahegi. Data bharne ke liye: INSERT INTO Products SELECT DISTINCT product_id, product_name FROM OrderRaw;",
+  solution:"CREATE TABLE Products (\n    product_id INT PRIMARY KEY,\n    product_name VARCHAR(50)\n);\n\nCREATE TABLE OrderItems (\n    order_id INT,\n    product_id INT,\n    quantity INT,\n    PRIMARY KEY (order_id, product_id)\n);\n\nINSERT INTO Products\nSELECT DISTINCT product_id, product_name FROM OrderRaw;\n\nINSERT INTO OrderItems\nSELECT order_id, product_id, quantity FROM OrderRaw;",
+  explanation:"Partial dependency wala column (product_name) alag table me chala gaya. Ab har non-key column poori key par depend karta hai — table 2NF me hai. DISTINCT isliye lagaya taaki 'Mouse' ek hi baar aaye."
+},
+{
+  id:"q4", topic:"2NF", marks:5, type:"coding",
+  title:"Enrollment — 2NF",
+  why:"<p>Key hai <code>(student_id, course_id)</code>, lekin <code>student_name</code> sirf <code>student_id</code> par depend hai — <b>partial dependency</b>. 'Adarsh' naam repeat ho raha hai, naam change ho to kai rows update karni padengi (update anomaly).</p><p><b>Task:</b> <code>Students</code> aur <code>Enrollments</code> tables bana ke 2NF me convert karo.</p>",
+  source:{name:"EnrollmentRaw", columns:["student_id","course_id","student_name","grade"],
+    rows:[[101,"C1","Adarsh","A"],[101,"C2","Adarsh","B"],[102,"C1","Rahul","A"]]},
+  targets:[
+    {name:"Students", columns:["student_id","student_name"], pk:["student_id"],
+     rows:[[101,"Adarsh"],[102,"Rahul"]]},
+    {name:"Enrollments", columns:["student_id","course_id","grade"], pk:["student_id","course_id"],
+     rows:[[101,"C1","A"],[101,"C2","B"],[102,"C1","A"]]}],
+  hidden:{sourceRows:[[103,"C1","Priya","A"],[103,"C3","Priya","C"],[104,"C2","Karan","B"]],
+    targetRows:[[[103,"Priya"],[104,"Karan"]],[[103,"C1","A"],[103,"C3","C"],[104,"C2","B"]]]},
+  starter:"-- Q4: EnrollmentRaw ko 2NF me convert karo\n-- Step 1: Students(student_id, student_name), PK = student_id\n-- Step 2: Enrollments(student_id, course_id, grade),\n--         PK = (student_id, course_id)\n-- Step 3: INSERT INTO ... SELECT DISTINCT ... se data bharo\n\nSELECT * FROM EnrollmentRaw;\n",
+  hint:"student_name sirf student_id par depend hai — Students table me jayega. grade dono par depend hai (kis student ka, kis course me) — Enrollments me rahega.",
+  solution:"CREATE TABLE Students (\n    student_id INT PRIMARY KEY,\n    student_name VARCHAR(50)\n);\n\nCREATE TABLE Enrollments (\n    student_id INT,\n    course_id VARCHAR(10),\n    grade VARCHAR(5),\n    PRIMARY KEY (student_id, course_id)\n);\n\nINSERT INTO Students\nSELECT DISTINCT student_id, student_name FROM EnrollmentRaw;\n\nINSERT INTO Enrollments\nSELECT student_id, course_id, grade FROM EnrollmentRaw;",
+  explanation:"Naam ab sirf ek jagah store hota hai. Partial dependency khatm — dono tables 2NF me hain."
+},
+{
+  id:"q5", topic:"3NF", marks:5, type:"coding",
+  title:"Employee Department — Transitive Dependency (3NF)",
+  why:"<p>Yahan key sirf <code>emp_id</code> hai, isliye table 2NF me to hai. Lekin <code>dept_name</code> pehle <code>dept_id</code> par depend hai aur <code>dept_id</code> key par — ye <b>transitive dependency</b> hai (emp_id → dept_id → dept_name), isliye 3NF violate hota hai. 'IT' repeat ho raha hai.</p><p><b>Task:</b> <code>Departments</code> aur <code>Employees</code> bana ke 3NF me convert karo.</p>",
+  source:{name:"EmployeeRaw", columns:["emp_id","emp_name","dept_id","dept_name"],
+    rows:[[1,"Amit",10,"IT"],[2,"Neha",20,"HR"],[3,"Karan",10,"IT"],[4,"Priya",30,"Finance"]]},
+  targets:[
+    {name:"Departments", columns:["dept_id","dept_name"], pk:["dept_id"],
+     rows:[[10,"IT"],[20,"HR"],[30,"Finance"]]},
+    {name:"Employees", columns:["emp_id","emp_name","dept_id"], pk:["emp_id"],
+     rows:[[1,"Amit",10],[2,"Neha",20],[3,"Karan",10],[4,"Priya",30]]}],
+  hidden:{sourceRows:[[5,"Rohan",40,"Sales"],[6,"Sana",10,"IT"],[7,"Vikram",40,"Sales"]],
+    targetRows:[[[40,"Sales"],[10,"IT"]],[[5,"Rohan",40],[6,"Sana",10],[7,"Vikram",40]]]},
+  starter:"-- Q5: EmployeeRaw ko 3NF me convert karo\n-- Step 1: Departments(dept_id, dept_name), PK = dept_id\n-- Step 2: Employees(emp_id, emp_name, dept_id), PK = emp_id\n-- Step 3: INSERT INTO ... SELECT DISTINCT ... se data bharo\n\nSELECT * FROM EmployeeRaw;\n",
+  hint:"dept_name ka asli malik dept_id hai, emp_id nahi. Isliye (dept_id, dept_name) alag Departments table me, aur Employees me sirf dept_id foreign key ki tarah rahega.",
+  solution:"CREATE TABLE Departments (\n    dept_id INT PRIMARY KEY,\n    dept_name VARCHAR(50)\n);\n\nCREATE TABLE Employees (\n    emp_id INT PRIMARY KEY,\n    emp_name VARCHAR(50),\n    dept_id INT\n);\n\nINSERT INTO Departments\nSELECT DISTINCT dept_id, dept_name FROM EmployeeRaw;\n\nINSERT INTO Employees\nSELECT emp_id, emp_name, dept_id FROM EmployeeRaw;",
+  explanation:"Transitive dependency toot gayi — dept_name ab sirf Departments me hai, department ka naam badle to ek hi row update hogi. Yahi 3NF hai."
+},
+{
+  id:"q6", topic:"3NF", marks:5, type:"coding",
+  title:"Student Zip Code — 3NF",
+  why:"<p><code>city</code> aur <code>state</code> student par nahi, <code>zip</code> par depend karte hain: student_id → zip → city, state. Ye <b>transitive dependency</b> hai, isliye table 3NF me nahi hai.</p><p><b>Task:</b> <code>ZipCodes</code> aur <code>Students</code> bana ke 3NF me convert karo.</p>",
+  source:{name:"StudentRaw", columns:["student_id","name","zip","city","state"],
+    rows:[[101,"Adarsh","133001","Ambala","Haryana"],[102,"Rahul","133001","Ambala","Haryana"],[103,"Priya","160001","Chandigarh","Chandigarh"]]},
+  targets:[
+    {name:"ZipCodes", columns:["zip","city","state"], pk:["zip"],
+     rows:[["133001","Ambala","Haryana"],["160001","Chandigarh","Chandigarh"]]},
+    {name:"Students", columns:["student_id","name","zip"], pk:["student_id"],
+     rows:[[101,"Adarsh","133001"],[102,"Rahul","133001"],[103,"Priya","160001"]]}],
+  hidden:{sourceRows:[[104,"Neha","110001","Delhi","Delhi"],[105,"Amit","110001","Delhi","Delhi"],[106,"Karan","400001","Mumbai","Maharashtra"]],
+    targetRows:[[[ "110001","Delhi","Delhi"],["400001","Mumbai","Maharashtra"]],[[104,"Neha","110001"],[105,"Amit","110001"],[106,"Karan","400001"]]]},
+  starter:"-- Q6: StudentRaw ko 3NF me convert karo\n-- Step 1: ZipCodes(zip, city, state), PK = zip\n-- Step 2: Students(student_id, name, zip), PK = student_id\n-- Step 3: INSERT INTO ... SELECT DISTINCT ... se data bharo\n\nSELECT * FROM StudentRaw;\n",
+  hint:"zip dekh ke city/state pata chalta hai, student dekh ke nahi. To (zip, city, state) alag table me, Students me sirf zip rakho. Zip ko VARCHAR rakho.",
+  solution:"CREATE TABLE ZipCodes (\n    zip VARCHAR(10) PRIMARY KEY,\n    city VARCHAR(50),\n    state VARCHAR(50)\n);\n\nCREATE TABLE Students (\n    student_id INT PRIMARY KEY,\n    name VARCHAR(50),\n    zip VARCHAR(10)\n);\n\nINSERT INTO ZipCodes\nSELECT DISTINCT zip, city, state FROM StudentRaw;\n\nINSERT INTO Students\nSELECT student_id, name, zip FROM StudentRaw;",
+  explanation:"City/state ab zip ke saath ek hi jagah store hote hain — transitive dependency khatm, table 3NF me hai."
+},
+{
+  id:"q7", topic:"Exam MCQ", marks:2, type:"mcq",
+  title:"Highest Normal Form (MCQ)",
+  why:"<p>Consider the relation <code>R(A, B, C, D)</code> with functional dependencies:</p><div class=\"fd-box\"><ul><li><code>AB → C</code></li><li><code>A → D</code></li></ul></div><p><b>The highest normal form of R is:</b></p>",
+  options:["1NF","2NF","3NF","BCNF"], answer:0,
+  hint:"Pehle candidate key dhundho: AB se C milta hai, A se D — to key AB hai. Ab dekho koi non-key attribute key ke sirf ek hisse par depend to nahi kar raha?",
+  solution:"Answer: 1NF",
+  explanation:"Candidate key hai AB (AB → C aur A → D, to AB se sab mil jata hai). Lekin D sirf A par depend karta hai — key ke ek hisse par — ye partial dependency hai. Isliye R 2NF me nahi hai. Atomic values maan ke highest normal form = 1NF."
+},
+{
+  id:"q8", topic:"Exam 2NF", marks:5, type:"coding",
+  title:"Library Issue — Exam Question (2NF)",
+  why:"<p>Consider the relation <code>LibraryIssue(member_id, book_id, member_name, book_title, issue_date, return_date)</code> with functional dependencies:</p><div class=\"fd-box\"><ul><li><code>member_id → member_name</code></li><li><code>book_id → book_title</code></li><li><code>(member_id, book_id) → issue_date, return_date</code></li></ul></div><p>Key hai <code>(member_id, book_id)</code>, lekin <code>member_name</code> aur <code>book_title</code> key ke ek-ek hisse par depend hain — <b>partial dependencies</b>, table 2NF me nahi hai.</p><p><b>Task:</b> Relation ko 2NF me decompose karo — <code>Members</code>, <code>Books</code> aur <code>Issues</code> tables primary keys (aur chaaho to foreign keys) ke saath banao, data <code>LibraryIssue</code> se bharo.</p>",
+  source:{name:"LibraryIssue", columns:["member_id","book_id","member_name","book_title","issue_date","return_date"],
+    rows:[[1,101,"Adarsh","DBMS Basics","2026-12-01","2026-12-08"],[1,102,"Adarsh","Java Programming","2026-12-02","2026-12-09"],[2,101,"Rahul","DBMS Basics","2026-12-03","2026-12-10"],[3,103,"Priya","Operating Systems","2026-12-04","2026-12-11"]]},
+  targets:[
+    {name:"Members", columns:["member_id","member_name"], pk:["member_id"],
+     rows:[[1,"Adarsh"],[2,"Rahul"],[3,"Priya"]]},
+    {name:"Books", columns:["book_id","book_title"], pk:["book_id"],
+     rows:[[101,"DBMS Basics"],[102,"Java Programming"],[103,"Operating Systems"]]},
+    {name:"Issues", columns:["member_id","book_id","issue_date","return_date"], pk:["member_id","book_id"],
+     rows:[[1,101,"2026-12-01","2026-12-08"],[1,102,"2026-12-02","2026-12-09"],[2,101,"2026-12-03","2026-12-10"],[3,103,"2026-12-04","2026-12-11"]]}],
+  hidden:{sourceRows:[[4,104,"Neha","Computer Networks","2026-12-05","2026-12-12"],[4,101,"Neha","DBMS Basics","2026-12-06","2026-12-13"],[5,104,"Karan","Computer Networks","2026-12-07","2026-12-14"]],
+    targetRows:[[[4,"Neha"],[5,"Karan"]],[[104,"Computer Networks"],[101,"DBMS Basics"]],[[4,104,"2026-12-05","2026-12-12"],[4,101,"2026-12-06","2026-12-13"],[5,104,"2026-12-07","2026-12-14"]]]},
+  starter:"-- Q8 (Exam, 5 marks): LibraryIssue ko 2NF me decompose karo\n-- Members(member_id, member_name)            PK = member_id\n-- Books(book_id, book_title)                 PK = book_id\n-- Issues(member_id, book_id, issue_date, return_date)\n--                                             PK = (member_id, book_id)\n-- Data LibraryIssue se INSERT INTO ... SELECT DISTINCT ... se bharo\n\nSELECT * FROM LibraryIssue;\n",
+  hint:"Candidate key (member_id, book_id) hai. member_name sirf member_id par, book_title sirf book_id par depend hai — dono alag tables me. Dates poori key par depend hain, wo Issues me rahengi.",
+  solution:"CREATE TABLE Members (\n    member_id INT PRIMARY KEY,\n    member_name VARCHAR(50)\n);\n\nCREATE TABLE Books (\n    book_id INT PRIMARY KEY,\n    book_title VARCHAR(100)\n);\n\nCREATE TABLE Issues (\n    member_id INT,\n    book_id INT,\n    issue_date DATE,\n    return_date DATE,\n    PRIMARY KEY (member_id, book_id),\n    FOREIGN KEY (member_id) REFERENCES Members(member_id),\n    FOREIGN KEY (book_id) REFERENCES Books(book_id)\n);\n\nINSERT INTO Members\nSELECT DISTINCT member_id, member_name FROM LibraryIssue;\n\nINSERT INTO Books\nSELECT DISTINCT book_id, book_title FROM LibraryIssue;\n\nINSERT INTO Issues\nSELECT member_id, book_id, issue_date, return_date FROM LibraryIssue;",
+  explanation:"Dono partial dependencies (member_name, book_title) alag tables me chali gayin. Issues me sirf wo columns bache jo poori key (member_id, book_id) par depend hain — decomposition 2NF me hai."
+},
+{
+  id:"q9", topic:"Exam 2NF", marks:5, type:"coding",
+  title:"Project Assignment — Exam Question (2NF)",
+  why:"<p>Consider the relation <code>ProjectAssignment(emp_id, project_id, emp_name, emp_dept, project_name, hours_worked)</code> with functional dependencies:</p><div class=\"fd-box\"><ul><li><code>emp_id → emp_name, emp_dept</code></li><li><code>project_id → project_name</code></li><li><code>(emp_id, project_id) → hours_worked</code></li></ul></div><p>Key hai <code>(emp_id, project_id)</code>; prime attributes: emp_id, project_id. <code>emp_name, emp_dept</code> sirf emp_id par aur <code>project_name</code> sirf project_id par depend hai — <b>partial dependencies</b>, relation 2NF me nahi hai.</p><p><b>Task:</b> <code>Employees</code>, <code>Projects</code> aur <code>Assignments</code> bana ke 2NF me decompose karo, data source table se bharo.</p>",
+  source:{name:"ProjectAssignment", columns:["emp_id","project_id","emp_name","emp_dept","project_name","hours_worked"],
+    rows:[[1,201,"Amit","IT","Website Redesign",10],[1,202,"Amit","IT","Mobile App",5],[2,201,"Neha","HR","Website Redesign",8],[3,203,"Karan","Finance","Payroll System",12]]},
+  targets:[
+    {name:"Employees", columns:["emp_id","emp_name","emp_dept"], pk:["emp_id"],
+     rows:[[1,"Amit","IT"],[2,"Neha","HR"],[3,"Karan","Finance"]]},
+    {name:"Projects", columns:["project_id","project_name"], pk:["project_id"],
+     rows:[[201,"Website Redesign"],[202,"Mobile App"],[203,"Payroll System"]]},
+    {name:"Assignments", columns:["emp_id","project_id","hours_worked"], pk:["emp_id","project_id"],
+     rows:[[1,201,10],[1,202,5],[2,201,8],[3,203,12]]}],
+  hidden:{sourceRows:[[4,204,"Priya","IT","Chatbot",6],[4,201,"Priya","IT","Website Redesign",4],[5,204,"Rohan","Sales","Chatbot",7]],
+    targetRows:[[[4,"Priya","IT"],[5,"Rohan","Sales"]],[[204,"Chatbot"],[201,"Website Redesign"]],[[4,204,6],[4,201,4],[5,204,7]]]},
+  starter:"-- Q9 (Exam, 5 marks): ProjectAssignment ko 2NF me decompose karo\n-- Employees(emp_id, emp_name, emp_dept)       PK = emp_id\n-- Projects(project_id, project_name)          PK = project_id\n-- Assignments(emp_id, project_id, hours_worked)\n--                                             PK = (emp_id, project_id)\n-- Data ProjectAssignment se SELECT DISTINCT se bharo\n\nSELECT * FROM ProjectAssignment;\n",
+  hint:"emp_name aur emp_dept dono sirf emp_id par depend hain — ek hi Employees table me jayenge. project_name Projects me, hours_worked poori key par hai isliye Assignments me.",
+  solution:"CREATE TABLE Employees (\n    emp_id INT PRIMARY KEY,\n    emp_name VARCHAR(50),\n    emp_dept VARCHAR(50)\n);\n\nCREATE TABLE Projects (\n    project_id INT PRIMARY KEY,\n    project_name VARCHAR(100)\n);\n\nCREATE TABLE Assignments (\n    emp_id INT,\n    project_id INT,\n    hours_worked INT,\n    PRIMARY KEY (emp_id, project_id),\n    FOREIGN KEY (emp_id) REFERENCES Employees(emp_id),\n    FOREIGN KEY (project_id) REFERENCES Projects(project_id)\n);\n\nINSERT INTO Employees\nSELECT DISTINCT emp_id, emp_name, emp_dept FROM ProjectAssignment;\n\nINSERT INTO Projects\nSELECT DISTINCT project_id, project_name FROM ProjectAssignment;\n\nINSERT INTO Assignments\nSELECT emp_id, project_id, hours_worked FROM ProjectAssignment;",
+  explanation:"Teeno partial-dependency wale columns apni sahi tables me chale gaye; Assignments me sirf hours_worked bacha jo poori key par depend hai — 2NF decomposition complete."
+}
+];
+var TOTAL_MARKS = QUESTIONS.reduce(function(s,q){return s+q.marks;},0);
+
+/* ---------------- Fallback SQL engine ---------------- */
+function stripComments(sql){
+  var out="",i=0,inStr=false;
+  while(i<sql.length){
+    var c=sql[i];
+    if(inStr){ out+=c; if(c==="'"){ if(sql[i+1]==="'"){out+="'";i+=2;continue;} inStr=false; } i++; continue; }
+    if(c==="'"){inStr=true;out+=c;i++;continue;}
+    if(c==="-"&&sql[i+1]==="-"){ while(i<sql.length&&sql[i]!=="\n")i++; continue; }
+    if(c==="/"&&sql[i+1]==="*"){ i+=2; while(i<sql.length&&!(sql[i]==="*"&&sql[i+1]==="/"))i++; i+=2; continue; }
+    out+=c;i++;
+  }
+  return out;
+}
+function splitStatements(sql){
+  var clean=stripComments(sql),parts=[],cur="",inStr=false;
+  for(var i=0;i<clean.length;i++){
+    var c=clean[i];
+    if(inStr){cur+=c; if(c==="'"){ if(clean[i+1]==="'"){cur+="'";i++;} else inStr=false; } continue;}
+    if(c==="'"){inStr=true;cur+=c;continue;}
+    if(c===";"){ if(cur.trim())parts.push(cur.trim()); cur=""; continue; }
+    cur+=c;
+  }
+  if(cur.trim())parts.push(cur.trim());
+  return parts;
+}
+function splitTop(s){
+  var parts=[],cur="",depth=0,inStr=false;
+  for(var i=0;i<s.length;i++){
+    var c=s[i];
+    if(inStr){cur+=c; if(c==="'"){ if(s[i+1]==="'"){cur+="'";i++;} else inStr=false; } continue;}
+    if(c==="'"){inStr=true;cur+=c;continue;}
+    if(c==="(")depth++; if(c===")")depth--;
+    if(c===","&&depth===0){parts.push(cur.trim());cur="";continue;}
+    cur+=c;
+  }
+  if(cur.trim())parts.push(cur.trim());
+  return parts;
+}
+function parseValue(tok){
+  tok=tok.trim();
+  if(/^null$/i.test(tok))return null;
+  if(tok[0]==="'"&&tok[tok.length-1]==="'")return tok.slice(1,-1).replace(/''/g,"'");
+  if(tok[0]==='"'&&tok[tok.length-1]==='"')return tok.slice(1,-1);
+  if(/^-?\d+(\.\d+)?$/.test(tok))return Number(tok);
+  return tok;
+}
+function FallbackDB(){ this.tables={}; }
+FallbackDB.prototype.getTable=function(name){
+  var t=this.tables[name.toLowerCase()];
+  if(!t)return null;
+  return {columns:t.columns.slice(),rows:t.rows.map(function(r){return r.slice();}),pk:t.pk.slice()};
+};
+FallbackDB.prototype.listTables=function(){
+  var self=this; return Object.keys(this.tables).map(function(k){return self.tables[k].name;});
+};
+FallbackDB.prototype.insertRows=function(t,cols,rows){
+  var idx=cols.map(function(c){
+    var i=t.columns.map(function(x){return x.toLowerCase();}).indexOf(c.toLowerCase());
+    if(i<0)throw new Error("table "+t.name+" has no column named "+c);
+    return i;
+  });
+  var self=this;
+  rows.forEach(function(r){
+    if(r.length!==cols.length)throw new Error(r.length+" values for "+cols.length+" columns");
+    var full=t.columns.map(function(){return null;});
+    idx.forEach(function(ci,j){full[ci]=r[j];});
+    if(t.pk.length){
+      var pkIdx=t.pk.map(function(p){return t.columns.map(function(x){return x.toLowerCase();}).indexOf(p.toLowerCase());});
+      var dup=t.rows.some(function(ex){return pkIdx.every(function(pi){return String(ex[pi])===String(full[pi]);});});
+      if(dup)throw new Error("UNIQUE constraint failed: "+t.name+"."+t.pk.join(", "+t.name+"."));
+    }
+    t.rows.push(full);
+  });
+};
+FallbackDB.prototype.parseSelect=function(stmt){
+  var m=stmt.match(/^select\s+(distinct\s+)?([\s\S]+?)\s+from\s+"?(\w+)"?(?:\s+where\s+([\s\S]+))?$/i);
+  if(!m){
+    var m2=stmt.match(/^select\s+([\s\S]+)$/i);
+    if(m2)return {columns:["value"],rows:[[parseValue(m2[1])]]};
+    throw new Error("near \""+stmt.slice(0,20)+"\": syntax error");
+  }
+  var distinct=!!m[1], colPart=m[2], tname=m[3], where=m[4];
+  var t=this.tables[tname.toLowerCase()];
+  if(!t)throw new Error("no such table: "+tname);
+  var rows=t.rows.slice();
+  if(where){
+    var conds=where.split(/\s+and\s+/i);
+    rows=rows.filter(function(r){
+      return conds.every(function(cond){
+        var cm=cond.trim().match(/^"?(\w+)"?\s*(=|!=|<>|>=|<=|>|<)\s*([\s\S]+)$/);
+        if(!cm)throw new Error("WHERE condition samajh nahi aayi: "+cond);
+        var ci=t.columns.map(function(x){return x.toLowerCase();}).indexOf(cm[1].toLowerCase());
+        if(ci<0)throw new Error("no such column: "+cm[1]);
+        var a=r[ci],b=parseValue(cm[3]),op=cm[2];
+        if(op==="=")return String(a)===String(b);
+        if(op==="!="||op==="<>")return String(a)!==String(b);
+        if(op===">")return a>b; if(op==="<")return a<b;
+        if(op===">=")return a>=b; if(op==="<=")return a<=b;
+        return false;
+      });
+    });
+  }
+  var cols;
+  if(colPart.trim()==="*"){ cols=t.columns.slice(); }
+  else{
+    cols=splitTop(colPart).map(function(expr){
+      var e=expr.trim().replace(/\s+as\s+\w+$/i,"").replace(/\s+\w+$/,"");
+      var parts=e.split("."); return parts[parts.length-1].replace(/"/g,"");
+    });
+  }
+  var idx=cols.map(function(c){
+    var i=t.columns.map(function(x){return x.toLowerCase();}).indexOf(c.toLowerCase());
+    if(i<0)throw new Error("no such column: "+c);
+    return i;
+  });
+  var out=rows.map(function(r){return idx.map(function(i){return r[i];});});
+  if(distinct){
+    var seen={},uniq=[];
+    out.forEach(function(r){var k=JSON.stringify(r.map(String)); if(!seen[k]){seen[k]=1;uniq.push(r);}});
+    out=uniq;
+  }
+  return {columns:cols,rows:out};
+};
+FallbackDB.prototype.execOne=function(stmt){
+  var m;
+  if(m=stmt.match(/^create\s+table\s+(?:if\s+not\s+exists\s+)?"?(\w+)"?\s*([\s\S]*)$/i)){
+    var name=m[1],rest=m[2].trim();
+    if(this.tables[name.toLowerCase()]&&!/if\s+not\s+exists/i.test(stmt))
+      throw new Error("table "+name+" already exists");
+    var columns=[],pk=[],asSelect=null;
+    if(rest[0]==="("){
+      var depth=0,end=-1;
+      for(var i=0;i<rest.length;i++){ if(rest[i]==="(")depth++; if(rest[i]===")"){depth--; if(depth===0){end=i;break;}} }
+      var inside=rest.slice(1,end), after=rest.slice(end+1).trim();
+      splitTop(inside).forEach(function(def){
+        var d=def.trim();
+        var pkm=d.match(/^primary\s+key\s*\(([^)]*)\)/i);
+        if(pkm){pk=splitTop(pkm[1]).map(function(s){return s.replace(/"/g,"").trim();});return;}
+        if(/^(foreign\s+key|constraint|unique|check)\b/i.test(d))return;
+        var col=d.split(/\s+/)[0].replace(/"/g,"");
+        columns.push(col);
+        if(/primary\s+key/i.test(d))pk=[col];
+      });
+      var asm=after.match(/^as\s+(select[\s\S]+)$/i);
+      if(asm)asSelect=asm[1];
+    }else{
+      var asm2=rest.match(/^as\s+(select[\s\S]+)$/i);
+      if(!asm2)throw new Error("CREATE TABLE syntax galat hai: "+stmt.slice(0,60));
+      asSelect=asm2[1];
+    }
+    var table={name:name,columns:columns,rows:[],pk:pk};
+    this.tables[name.toLowerCase()]=table;
+    if(asSelect){
+      var res=this.parseSelect(asSelect);
+      if(!columns.length)table.columns=res.columns.slice();
+      this.insertRows(table,table.columns,res.rows);
+    }
+    return null;
+  }
+  if(m=stmt.match(/^insert\s+into\s+"?(\w+)"?\s*(?:\(([^)]*)\))?\s*(values|select)\s*([\s\S]+)$/i)){
+    var t=this.tables[m[1].toLowerCase()];
+    if(!t)throw new Error("no such table: "+m[1]);
+    var cols=m[2]?splitTop(m[2]).map(function(s){return s.replace(/"/g,"").trim();}):t.columns.slice();
+    var rows;
+    if(/^values$/i.test(m[3])){
+      rows=[];var s=m[4],depth=0,cur="",inStr=false;
+      for(var j=0;j<s.length;j++){
+        var c=s[j];
+        if(inStr){cur+=c; if(c==="'"){ if(s[j+1]==="'"){cur+="'";j++;} else inStr=false; } continue;}
+        if(c==="'"){inStr=true;cur+=c;continue;}
+        if(c==="("){depth++; if(depth===1){cur="";continue;}}
+        if(c===")"){depth--; if(depth===0){rows.push(splitTop(cur).map(parseValue));continue;}}
+        if(depth>=1)cur+=c;
+      }
+      if(!rows.length)throw new Error("INSERT VALUES syntax galat hai");
+    }else{
+      rows=this.parseSelect("SELECT "+m[4]).rows;
+    }
+    this.insertRows(t,cols,rows);
+    return null;
+  }
+  if(/^select\b/i.test(stmt))return this.parseSelect(stmt);
+  if(m=stmt.match(/^drop\s+table\s+(?:if\s+exists\s+)?"?(\w+)"?/i)){
+    if(!this.tables[m[1].toLowerCase()]&&!/if\s+exists/i.test(stmt))throw new Error("no such table: "+m[1]);
+    delete this.tables[m[1].toLowerCase()]; return null;
+  }
+  if(m=stmt.match(/^delete\s+from\s+"?(\w+)"?(?:\s+where\s+([\s\S]+))?$/i)){
+    var dt=this.tables[m[1].toLowerCase()];
+    if(!dt)throw new Error("no such table: "+m[1]);
+    if(!m[2])dt.rows=[];
+    else{
+      var keep=this.parseSelect("SELECT * FROM "+m[1]+" WHERE NOT ("+m[2]+")");
+      dt.rows=keep.rows;
+    }
+    return null;
+  }
+  if(/^(create\s+(index|view)|pragma|begin|commit|rollback)\b/i.test(stmt))return null;
+  throw new Error("ye statement yahan supported nahi hai ya syntax galat hai: "+stmt.slice(0,60));
+};
+FallbackDB.prototype.exec=function(sql){
+  var results=[],stmts=splitStatements(sql);
+  try{
+    for(var i=0;i<stmts.length;i++){
+      var r=this.execOne(stmts[i]);
+      if(r)results.push(r);
+    }
+    return {results:results,error:null};
+  }catch(e){ return {results:results,error:e.message}; }
+};
+
+/* ---------------- sql.js adapter ---------------- */
+var SQLJS=null, engineName="built-in engine";
+(function loadSqlJs(){
+  try{
+    var s=document.createElement("script");
+    s.src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.8.0/sql-wasm.js";
+    s.onload=function(){
+      if(window.initSqlJs){
+        window.initSqlJs({locateFile:function(f){
+          return "https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.8.0/"+f;
+        }}).then(function(SQL){ SQLJS=SQL; engineName="SQLite (sql.js)"; })
+        .catch(function(){ /* fallback stays */ });
+      }
+    };
+    s.onerror=function(){ /* fallback stays */ };
+    document.head.appendChild(s);
+  }catch(e){ /* fallback stays */ }
+})();
+function SqlJsDB(){
+  this.db=new SQLJS.Database();
+}
+SqlJsDB.prototype.exec=function(sql){
+  try{
+    var res=this.db.exec(sql);
+    return {results:res.map(function(r){return {columns:r.columns,rows:r.values};}),error:null};
+  }catch(e){ return {results:[],error:e.message}; }
+};
+SqlJsDB.prototype.getTable=function(name){
+  if(!/^\w+$/.test(name))return null;
+  var exists=this.db.exec("SELECT name FROM sqlite_master WHERE type='table' AND lower(name)=lower('"+name+"')");
+  if(!exists.length||!exists[0].values.length)return null;
+  var real=exists[0].values[0][0];
+  var info=this.db.exec("PRAGMA table_info(\""+real+"\")");
+  var columns=[],pkPairs=[];
+  info[0].values.forEach(function(v){ columns.push(v[1]); if(v[5]>0)pkPairs.push([v[5],v[1]]); });
+  pkPairs.sort(function(a,b){return a[0]-b[0];});
+  var data=this.db.exec("SELECT * FROM \""+real+"\"");
+  return {columns:columns,rows:data.length?data[0].values:[],pk:pkPairs.map(function(p){return p[1];})};
+};
+SqlJsDB.prototype.listTables=function(){
+  var r=this.db.exec("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'");
+  return r.length?r[0].values.map(function(v){return v[0];}):[];
+};
+function newDB(){ return SQLJS?new SqlJsDB():new FallbackDB(); }
+
+function sqlLiteral(v){
+  if(v===null||v===undefined)return "NULL";
+  if(typeof v==="number")return String(v);
+  return "'"+String(v).replace(/'/g,"''")+"'";
+}
+function setupDB(q,sourceRows){
+  var db=newDB();
+  var cols=q.source.columns.map(function(c){return c+" TEXT";}).join(", ");
+  /* numeric-looking first columns stay TEXT in setup; comparisons normalize to string */
+  var setup="CREATE TABLE "+q.source.name+" ("+cols+");";
+  if(sourceRows.length){
+    setup+="INSERT INTO "+q.source.name+" VALUES "+
+      sourceRows.map(function(r){return "("+r.map(sqlLiteral).join(", ")+")";}).join(", ")+";";
+  }
+  var r=db.exec(setup);
+  if(r.error)throw new Error("setup error: "+r.error);
+  return db;
+}
+
+/* ---------------- Checking ---------------- */
+function normVal(v){ return v===null||v===undefined?"NULL":String(v).trim(); }
+function rowKey(r){ return r.map(normVal).join(""); }
+function diffRows(expected,actual){
+  var expMap={},actMap={};
+  expected.forEach(function(r){var k=rowKey(r);(expMap[k]=expMap[k]||[]).push(r);});
+  actual.forEach(function(r){var k=rowKey(r);(actMap[k]=actMap[k]||[]).push(r);});
+  var missing=[],extra=[];
+  Object.keys(expMap).forEach(function(k){
+    var e=expMap[k],a=actMap[k]||[];
+    for(var i=a.length;i<e.length;i++)missing.push(e[i]);
+  });
+  Object.keys(actMap).forEach(function(k){
+    var a=actMap[k],e=expMap[k]||[];
+    for(var i=e.length;i<a.length;i++)extra.push(a[i]);
+  });
+  return {missing:missing,extra:extra};
+}
+function friendlyError(msg){
+  var hint="";
+  if(/no such table/i.test(msg))hint=" — matlab ye table bani hi nahi hai. CREATE TABLE ka naam check karo (spelling exact honi chahiye).";
+  else if(/already exists/i.test(msg))hint=" — table pehle se hai; har Run fresh DB se shuru hota hai, to source table dobara mat banao.";
+  else if(/UNIQUE constraint/i.test(msg))hint=" — Primary Key duplicate ho gayi. DISTINCT lagaya tha kya?";
+  else if(/no such column/i.test(msg))hint=" — column ka naam galat hai, question me diye exact naam use karo.";
+  else if(/syntax/i.test(msg))hint=" — syntax check karo: comma, bracket aur semicolon (;) sahi jagah par hain?";
+  return msg+hint;
+}
+/* Returns {cases:[{name,pass,detail,expected,actual,columns}], error, output:[{title,columns,rows}]} */
+function evaluate(q,code,includeHidden){
+  var cases=[],output=[],error=null;
+  var db=setupDB(q,q.source.rows);
+  var run=db.exec(code);
+  error=run.error;
+  run.results.forEach(function(r,i){
+    output.push({title:"Query output"+(run.results.length>1?" "+(i+1):""),columns:r.columns,rows:r.rows});
+  });
+  q.targets.forEach(function(t){
+    var actual=db.getTable(t.name);
+    if(actual)output.push({title:"Table: "+t.name,columns:actual.columns,rows:actual.rows});
+    var colsOk=!!actual&&actual.columns.length===t.columns.length&&
+      actual.columns.every(function(c,i){return c.toLowerCase()===t.columns[i].toLowerCase();});
+    cases.push({name:t.name+" table + exact columns ("+t.columns.join(", ")+")",
+      pass:colsOk,
+      detail:!actual?"Table "+t.name+" mili hi nahi — CREATE TABLE "+t.name+" likha tha?":
+        colsOk?"Columns bilkul sahi hain.":
+        "Expected columns: "+t.columns.join(", ")+" | Tumhare: "+actual.columns.join(", ")});
+    var d=actual?diffRows(t.rows,actual.rows):{missing:t.rows,extra:[]};
+    var rowsOk=!!actual&&d.missing.length===0&&d.extra.length===0;
+    cases.push({name:t.name+" me exact sahi rows ("+t.rows.length+" rows)",
+      pass:rowsOk,
+      detail:rowsOk?"Saari rows exact match.":(!actual?"Table hi nahi bani, rows kahan se aayengi.":
+        (d.missing.length?d.missing.length+" row(s) missing. ":"")+(d.extra.length?d.extra.length+" extra/galat row(s).":"")),
+      expected:t.rows,actual:actual?actual.rows:[],columns:t.columns,missing:d.missing,extra:d.extra});
+    var pkOk=!!actual&&actual.pk.length===t.pk.length&&
+      t.pk.every(function(p){return actual.pk.map(function(x){return x.toLowerCase();}).indexOf(p.toLowerCase())>=0;});
+    cases.push({name:t.name+" ki Primary Key ("+t.pk.join(", ")+")",
+      pass:pkOk,
+      detail:pkOk?"Primary Key sahi set hai.":
+        "Expected PK: ("+t.pk.join(", ")+") | Tumhari: "+(actual&&actual.pk.length?"("+actual.pk.join(", ")+")":"koi PK nahi")});
+  });
+  if(includeHidden){
+    if(q.hidden){
+      var hdb=setupDB(q,q.hidden.sourceRows);
+      var hrun=hdb.exec(code);
+      var hPass=!hrun.error,hDetail="";
+      if(hrun.error){hDetail="Hidden data par code error de gaya: "+hrun.error;}
+      else{
+        for(var i=0;i<q.targets.length;i++){
+          var ht=hdb.getTable(q.targets[i].name);
+          var hd=ht?diffRows(q.hidden.targetRows[i],ht.rows):{missing:[1],extra:[]};
+          if(!ht||hd.missing.length||hd.extra.length){hPass=false;
+            hDetail="Hidden data par "+q.targets[i].name+" ki rows match nahi huin. Lagta hai data haath se INSERT kiya hai — source table se SELECT karke bharo, tabhi har data par chalega.";
+            break;}
+        }
+        if(hPass)hDetail="Code dusre (hidden) data par bhi sahi chala — solution general hai.";
+      }
+      cases.push({name:"Hidden test case (dusra data, same structure)",pass:hPass,detail:hDetail,hidden:true});
+    }else if(q.hiddenCheck==="atomic"){
+      var t0=q.targets[0],act=db.getTable(t0.name),aPass=false,aDetail="";
+      if(!act){aDetail="Table hi nahi bani.";}
+      else{
+        var ci=act.columns.map(function(c){return c.toLowerCase();}).indexOf(q.atomicColumn.toLowerCase());
+        var commaRows=ci>=0?act.rows.filter(function(r){return String(r[ci]).indexOf(",")>=0;}):[1];
+        var pkOk2=act.pk.length===t0.pk.length;
+        aPass=commaRows.length===0&&pkOk2&&act.rows.length===t0.rows.length;
+        aDetail=aPass?"Koi cell me comma wali multiple values nahi — sach me 1NF hai.":
+          (commaRows.length?"Abhi bhi "+commaRows.length+" row(s) me comma wali values hain — har value ki alag row banao.":
+           "Rows/PK exact nahi hain, isliye 1NF check fail.");
+      }
+      cases.push({name:"Hidden test case (1NF: koi comma wali value nahi)",pass:aPass,detail:aDetail,hidden:true});
+    }
+  }
+  var passed=cases.filter(function(c){return c.pass;}).length;
+  var score=cases.length?Math.round((passed/cases.length)*q.marks*10)/10:0;
+  if(passed===cases.length)score=q.marks;
+  return {cases:cases,passed:passed,total:cases.length,score:score,error:error,output:output};
+}
+function evaluateMcq(q,selected){
+  var ok=selected===q.answer;
+  return {cases:[{name:"Sahi option chuna",pass:ok,
+      detail:ok?"Bilkul sahi!":"Galat. Sahi jawab: "+q.options[q.answer]+". "+q.explanation}],
+    passed:ok?1:0,total:1,score:ok?q.marks:0,error:null,output:[]};
+}
+
+/* ---------------- State ---------------- */
+function loadJSON(key,fallback){
+  try{var v=localStorage.getItem(key);return v?JSON.parse(v):fallback;}catch(e){return fallback;}
+}
+function saveJSON(key,val){ try{localStorage.setItem(key,JSON.stringify(val));}catch(e){} }
+var practice=loadJSON("sqlPracticeV1",{codes:{},mcq:{},attempts:{},scores:{},status:{}});
+var testRecord=loadJSON("sqlTestRecordV1",null);
+function savePractice(){ saveJSON("sqlPracticeV1",practice); }
+
+var view="dashboard";           /* dashboard | practice | instructions | test | result | review */
+var currentQ=0;
+var practiceTimerStart=Date.now(), practiceTimerInt=null;
+var lastRun=null;               /* {mode:'run'|'submit', result} for practice/test panel */
+var activeTab="tests";
+var showHint=false, showSolution=false;
+var test=null;                  /* {codes,mcq,results,idx,endTime,startedAt,finished,duration} */
+var testTimerInt=null;
+var reviewIdx=0;
+
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
+function fmtTime(sec){
+  sec=Math.max(0,Math.floor(sec));
+  var m=Math.floor(sec/60),s=sec%60;
+  return (m<10?"0":"")+m+":"+(s<10?"0":"")+s;
+}
+function qStatus(q){
+  if(practice.status[q.id]==="solved")return "solved";
+  if((practice.attempts[q.id]||0)>0)return "attempted";
+  return "none";
+}
+function statusPill(st){
+  if(st==="solved")return '<span class="pill pill-solved">✓ Solved</span>';
+  if(st==="attempted")return '<span class="pill pill-attempted">Attempted</span>';
+  return '<span class="pill pill-none">Not Attempted</span>';
+}
+function dataTableHTML(columns,rows){
+  if(!columns||!columns.length)return '<p class="empty-note">(koi data nahi)</p>';
+  var h='<div class="table-scroll"><table class="data-table"><thead><tr>'+
+    columns.map(function(c){return "<th>"+esc(c)+"</th>";}).join("")+"</tr></thead><tbody>";
+  if(!rows.length)h+='<tr><td colspan="'+columns.length+'">(0 rows)</td></tr>';
+  rows.forEach(function(r){
+    h+="<tr>"+r.map(function(v){return "<td>"+esc(v===null?"NULL":v)+"</td>";}).join("")+"</tr>";
+  });
+  return h+"</tbody></table></div>";
+}
+
+/* ---------------- Dashboard ---------------- */
+function renderDashboard(){
+  view="dashboard"; stopTimers();
+  var solved=QUESTIONS.filter(function(q){return qStatus(q)==="solved";}).length;
+  var score=QUESTIONS.reduce(function(s,q){return s+(practice.scores[q.id]||0);},0);
+  var rows=QUESTIONS.map(function(q,i){
+    var st=qStatus(q);
+    return "<tr><td>"+(i+1)+'</td><td class="qtitle">'+esc(q.title)+
+      "<small>"+(q.type==="mcq"?"MCQ — ek sahi option":"SQL likho, test cases check honge")+"</small></td>"+
+      '<td><span class="pill pill-topic">'+esc(q.topic)+"</span></td>"+
+      "<td><b>"+q.marks+"</b>"+(practice.scores[q.id]!=null?' <span class="note">('+practice.scores[q.id]+" mila)</span>":"")+"</td>"+
+      "<td>"+statusPill(st)+"</td>"+
+      '<td><button class="btn-primary btn-sm" data-open-q="'+i+'">'+(st==="none"?"Solve":"Retry")+"</button></td></tr>";
+  }).join("");
+  var testCard='<div class="card test-card"><h2>⏱ Test Mode</h2>'+
+    "<p>Saare 9 questions, exam style me. <b>45 minute</b>, total <b>"+TOTAL_MARKS+" marks</b>. "+
+    "Hint/Solution test me nahi milega — bilkul paper jaisa mahaul.</p>"+
+    '<button class="btn-green" id="start-test-btn">Start Test →</button>';
+  if(testRecord){
+    testCard+='<div class="best">Best score: <b>'+testRecord.best+" / "+TOTAL_MARKS+"</b><br>"+
+      "Last attempt: <b>"+testRecord.lastScore+" / "+TOTAL_MARKS+"</b> · "+esc(testRecord.lastDate)+"</div>"+
+      '<button class="review-link" id="review-last-btn">Last Test ka Review dekho</button>';
+  }
+  testCard+="</div>";
+  document.getElementById("app").innerHTML=
+    topbarHTML('<span class="meta">Normalization Practice · 1NF → 2NF → 3NF</span>')+
+    '<div class="wrap"><h1>SQL</h1>'+
+    '<p class="sub">Saare questions ek jagah. Koi bhi question kholo, SQL likho, <b>Run</b> karke output dekho aur <b>Submit</b> par test cases check honge — bilkul Testpad jaisa.</p>'+
+    '<div class="card" style="margin-bottom:20px"><div class="progress-row">'+
+      '<div class="stat"><b>'+solved+" / "+QUESTIONS.length+'</b><span>Questions solved</span></div>'+
+      '<div class="stat"><b>'+score+" / "+TOTAL_MARKS+'</b><span>Practice score</span></div>'+
+      '<div class="stat"><b>'+QUESTIONS.length+'</b><span>Total questions</span></div></div>'+
+      '<div class="bar"><i style="width:'+(solved/QUESTIONS.length*100)+'%"></i></div></div>'+
+    '<div class="dash-grid"><div class="card" style="padding:8px 14px">'+
+      '<table class="qtable"><thead><tr><th>#</th><th>Question</th><th>Topic</th><th>Marks</th><th>Status</th><th></th></tr></thead>'+
+      "<tbody>"+rows+"</tbody></table></div>"+testCard+"</div>"+
+    '<p class="note" style="margin-top:18px">Syntax MySQL jaisa hi hai, yahan SQLite engine chalta hai. '+
+    'Code aur progress isi browser me save rehta hai. '+
+    '<button class="btn-ghost btn-sm" id="reset-progress" style="padding:2px 6px">Progress reset karo</button></p></div>';
+  document.querySelectorAll("[data-open-q]").forEach(function(b){
+    b.addEventListener("click",function(){ openPractice(Number(b.getAttribute("data-open-q"))); });
+  });
+  document.getElementById("start-test-btn").addEventListener("click",renderInstructions);
+  var rl=document.getElementById("review-last-btn");
+  if(rl)rl.addEventListener("click",function(){
+    if(testRecord&&testRecord.detail){ test=testRecord.detail; reviewIdx=0; renderReview(); }
+  });
+  document.getElementById("reset-progress").addEventListener("click",function(){
+    showConfirm("Progress reset karu?","Saare saved codes, scores aur status mit jayenge. Test ka best score bhi reset hoga.",
+      "Haan, reset karo",function(){
+        practice={codes:{},mcq:{},attempts:{},scores:{},status:{}}; savePractice();
+        testRecord=null; try{localStorage.removeItem("sqlTestRecordV1");}catch(e){}
+        renderDashboard();
+      });
+  });
+  window.scrollTo(0,0);
+}
+function topbarHTML(right){
+  return '<div class="topbar"><div class="brand"><span class="logo">SQL</span> SQL Practice</div>'+
+    '<div class="spacer"></div>'+(right||"")+"</div>";
+}
+
+/* ---------------- Statement panel ---------------- */
+function statementHTML(q){
+  var h='<div class="statement">'+q.why;
+  if(q.type==="coding"){
+    h+="<h3>Source table (pehle se bani hui hai)</h3>"+
+      '<div class="schema-line">'+esc(q.source.name)+"("+q.source.columns.join(", ")+")</div>"+
+      dataTableHTML(q.source.columns,q.source.rows);
+    h+="<h3>Tumhe ye tables banani hain</h3><ul class=\"target-list\">";
+    q.targets.forEach(function(t){
+      h+="<li><code>"+esc(t.name)+"("+t.columns.join(", ")+")</code> — Primary Key: <code>("+
+        t.pk.join(", ")+")</code>, "+t.rows.length+" rows expected</li>";
+    });
+    h+="</ul>";
+    h+='<p class="note">Notes: Column ke naam aur order bilkul upar jaise rakho. Rows ka order matter nahi karta. '+
+      "Har Run/Submit fresh database se shuru hota hai, source table dobara mat banao. "+
+      "Ek hidden test case dusre data par bhi code chala ke check karega — isliye data source table se SELECT karke bharo (1NF wale questions me haath se INSERT chalega).</p>";
+  }
+  h+="</div>";
+  return h;
+}
+function mcqOptionsHTML(q,selected,locked,result){
+  return q.options.map(function(opt,i){
+    var cls="mcq-option";
+    if(selected===i)cls+=" selected";
+    if(result){
+      if(i===q.answer)cls+=" correct";
+      else if(selected===i)cls+=" wrong";
+    }
+    return '<label class="'+cls+'"><input type="radio" name="mcq-opt" value="'+i+'"'+
+      (selected===i?" checked":"")+(locked?" disabled":"")+">"+
+      "<span><b>"+"ABCD"[i]+".</b> "+esc(opt)+"</span></label>";
+  }).join("");
+}
+
+/* ---------------- Test-case / output panel ---------------- */
+function casesHTML(result,mode){
+  if(!result)return '<p class="empty-note">Abhi kuch run nahi hua. Code likho aur <b>Run</b> dabao — sample data par output dikhega. <b>Submit</b> par saare test cases (hidden wala bhi) check honge.</p>';
+  var h="";
+  if(result.error)h+='<div class="error-box">Error: '+esc(friendlyError(result.error))+"</div>";
+  var all=result.passed===result.total;
+  if(mode==="submit"){
+    h+='<div class="verdict '+(all?"ok":result.passed>0?"part":"bad")+'">'+
+      (all?"✓ Accepted! Saare test cases pass.":result.passed>0?"Partially correct — kuch test cases fail hue.":"✗ Wrong Answer — test cases fail hue.")+
+      " &nbsp;"+result.passed+"/"+result.total+" test cases · Score: "+result.score+" marks</div>";
+  }else{
+    h+='<div class="verdict '+(all?"ok":"part")+'">Run complete — visible test cases: '+
+      result.passed+"/"+result.total+" pass. (Hidden test case sirf Submit par check hota hai.)</div>";
+  }
+  result.cases.forEach(function(c,i){
+    h+='<div class="tc '+(c.pass?"pass":"fail")+'"><div class="tc-head">'+
+      '<span class="mark">'+(c.pass?"✓":"✗")+"</span><span>Test Case "+(i+1)+
+      (c.hidden?" (Hidden)":"")+": "+esc(c.name)+"</span>"+
+      '<span class="pill '+(c.pass?"pill-solved":"pill-attempted")+'">'+(c.pass?"Passed":"Failed")+"</span></div>"+
+      '<div class="tc-detail">'+esc(c.detail)+"</div>";
+    if(!c.pass&&c.expected){
+      h+='<div class="diff-grid"><div><h4>Expected rows</h4>'+dataTableHTML(c.columns,c.expected)+
+        "</div><div><h4>Tumhari rows</h4>"+dataTableHTML(c.columns,c.actual)+"</div></div>";
+      if(c.missing&&c.missing.length)h+='<p class="note" style="margin:8px 0 0">Missing: '+
+        c.missing.map(function(r){return "("+r.map(normVal).join(", ")+")";}).join(" ")+"</p>";
+      if(c.extra&&c.extra.length)h+='<p class="note" style="margin:4px 0 0">Extra/galat: '+
+        c.extra.map(function(r){return "("+r.map(normVal).join(", ")+")";}).join(" ")+"</p>";
+    }
+    h+="</div>";
+  });
+  return h;
+}
+function outputHTML(result){
+  if(!result)return '<p class="empty-note">Run karne par yahan query ka output aur bani hui tables dikhengi.</p>';
+  var h="";
+  if(result.error)h+='<div class="error-box">Error: '+esc(friendlyError(result.error))+"</div>";
+  if(!result.output.length&&!result.error)
+    h+='<p class="empty-note">Code chal gaya, lekin koi output table nahi bani. SELECT chalao ya target table banao.</p>';
+  result.output.forEach(function(o){
+    h+='<div class="output-title">'+esc(o.title)+" ("+o.rows.length+" rows)</div>"+dataTableHTML(o.columns,o.rows);
+  });
+  return h;
+}
+function editorPanelHTML(q,code,opts){
+  /* opts: {testMode, mcqSelected, mcqLocked, mcqResult} */
+  if(q.type==="mcq"){
+    return '<div class="panel"><div class="panel-head"><span class="ptitle">Apna jawab chuno</span>'+
+      '<span class="pill pill-topic">'+q.marks+' marks</span></div><div class="panel-body">'+
+      mcqOptionsHTML(q,opts.mcqSelected,opts.mcqLocked,opts.mcqResult)+
+      '<div class="action-bar" style="border:none;padding:14px 0 0"><div class="spacer"></div>'+
+      '<button class="btn-green" id="submit-btn">Submit</button></div>'+
+      '<div class="tabs" style="border:none;padding:14px 0 0">'+
+      '<button class="tab-btn'+(activeTab==="tests"?" active":"")+'" data-tab="tests">Test Cases</button></div>'+
+      '<div class="tab-panel" style="padding:14px 0 0" id="tab-content">'+
+      (activeTab==="tests"?casesHTML(lastRun?lastRun.result:null,lastRun?lastRun.mode:null):outputHTML(lastRun?lastRun.result:null))+
+      "</div></div></div>";
+  }
+  return '<div class="panel"><div class="editor-head">'+
+    '<select class="lang-select" aria-label="Language"><option selected>SQL</option></select>'+
+    '<span class="note" style="color:#93a7cc">MySQL jaisa syntax · SQLite engine</span>'+
+    '<div class="spacer"></div>'+
+    '<button class="btn-sm" id="reset-code-btn">↺ Reset Code</button></div>'+
+    '<div class="editor-box"><div class="gutter" id="gutter">1</div>'+
+    '<textarea class="code" id="code-editor" spellcheck="false" aria-label="SQL code editor">'+esc(code)+"</textarea></div>"+
+    '<div class="action-bar"><span class="kbd-note">Ctrl + Enter = Run</span><div class="spacer"></div>'+
+    '<button id="run-btn">▶ Run</button>'+
+    '<button class="btn-green" id="submit-btn">Submit</button></div>'+
+    '<div class="tabs">'+
+    '<button class="tab-btn'+(activeTab==="tests"?" active":"")+'" data-tab="tests">Test Cases</button>'+
+    '<button class="tab-btn'+(activeTab==="output"?" active":"")+'" data-tab="output">Output</button></div>'+
+    '<div class="tab-panel" id="tab-content">'+
+    (activeTab==="tests"?casesHTML(lastRun?lastRun.result:null,lastRun?lastRun.mode:null)
+                        :outputHTML(lastRun?lastRun.result:null))+
+    "</div></div>";
+}
+function wireEditor(q,getCode,setCode,onRun,onSubmit){
+  var ed=document.getElementById("code-editor");
+  if(ed){
+    var gutter=document.getElementById("gutter");
+    function syncGutter(){
+      var n=ed.value.split("\n").length,lines=[];
+      for(var i=1;i<=n;i++)lines.push(i);
+      gutter.textContent=lines.join("\n");
+      gutter.scrollTop=ed.scrollTop;
+    }
+    ed.addEventListener("input",function(){ setCode(ed.value); syncGutter(); });
+    ed.addEventListener("scroll",function(){ gutter.scrollTop=ed.scrollTop; });
+    ed.addEventListener("keydown",function(e){
+      if(e.key==="Tab"){
+        e.preventDefault();
+        var s=ed.selectionStart;
+        ed.value=ed.value.slice(0,s)+"  "+ed.value.slice(ed.selectionEnd);
+        ed.selectionStart=ed.selectionEnd=s+2;
+        setCode(ed.value); syncGutter();
+      }
+      if((e.ctrlKey||e.metaKey)&&e.key==="Enter"){ e.preventDefault(); onRun(); }
+    });
+    syncGutter();
+  }
+  var rb=document.getElementById("run-btn");
+  if(rb)rb.addEventListener("click",onRun);
+  var sb=document.getElementById("submit-btn");
+  if(sb)sb.addEventListener("click",onSubmit);
+  var rc=document.getElementById("reset-code-btn");
+  if(rc)rc.addEventListener("click",function(){
+    setCode(q.starter); lastRun=null;
+    if(view==="test")renderTestQuestion(); else renderPractice();
+  });
+  document.querySelectorAll("[data-tab]").forEach(function(b){
+    b.addEventListener("click",function(){
+      activeTab=b.getAttribute("data-tab");
+      document.querySelectorAll("[data-tab]").forEach(function(x){
+        x.classList.toggle("active",x.getAttribute("data-tab")===activeTab);
+      });
+      var tc=document.getElementById("tab-content");
+      if(tc)tc.innerHTML=activeTab==="tests"
+        ?casesHTML(lastRun?lastRun.result:null,lastRun?lastRun.mode:null)
+        :outputHTML(lastRun?lastRun.result:null);
+    });
+  });
+}
+function refreshPanel(){
+  var tc=document.getElementById("tab-content");
+  if(tc)tc.innerHTML=activeTab==="tests"
+    ?casesHTML(lastRun?lastRun.result:null,lastRun?lastRun.mode:null)
+    :outputHTML(lastRun?lastRun.result:null);
+  document.querySelectorAll("[data-tab]").forEach(function(x){
+    x.classList.toggle("active",x.getAttribute("data-tab")===activeTab);
+  });
+}
+
+/* ---------------- Practice view ---------------- */
+function openPractice(i){
+  currentQ=i; lastRun=null; activeTab="tests"; showHint=false; showSolution=false;
+  practiceTimerStart=Date.now();
+  renderPractice();
+  window.scrollTo(0,0);
+}
+function practiceCode(q){
+  return practice.codes[q.id]!=null?practice.codes[q.id]:q.starter;
+}
+function renderPractice(){
+  view="practice"; stopTimers();
+  var q=QUESTIONS[currentQ];
+  var attempted=(practice.attempts[q.id]||0)>0;
+  var help='<div class="help-row">'+
+    '<button class="btn-sm" id="hint-btn">💡 Hint</button>'+
+    '<button class="btn-sm" id="solution-btn"'+(attempted?"":" disabled title=\"Pehle ek baar Submit karo\"")+">"+
+    (attempted?"Solution dekho":"Solution (pehle Submit karo)")+"</button></div>";
+  if(showHint)help+='<div class="hint-box"><b>Hint:</b> '+esc(q.hint)+"</div>";
+  if(showSolution&&attempted){
+    help+='<div class="solution-box"><b>Solution</b>'+
+      (q.type==="coding"?"<pre>"+esc(q.solution)+"</pre>":"<p>"+esc(q.solution)+"</p>")+
+      "<p><b>Samjho:</b> "+esc(q.explanation)+"</p>"+
+      (q.type==="coding"?'<button class="btn-sm" id="load-solution-btn">Solution editor me daalo</button>':"")+"</div>";
+  }
+  var nav='<div class="nav-row">'+
+    (currentQ>0?'<button id="prev-q">← Previous</button>':"")+
+    '<div class="spacer"></div>'+
+    (currentQ<QUESTIONS.length-1?'<button id="next-q">Next →</button>':"")+"</div>";
+  document.getElementById("app").innerHTML=
+    topbarHTML('<button class="btn-sm" id="back-btn" style="background:#1b3560;border-color:#2c4a7d;color:#fff">← Saare Questions</button>'+
+      '<span class="timer-chip" id="practice-timer">⏱ 00:00</span>')+
+    '<div class="practice-wrap"><div class="split">'+
+      '<div class="panel"><div class="panel-head"><span class="ptitle">Q'+(currentQ+1)+". "+esc(q.title)+"</span>"+
+      '<span class="pill pill-topic">'+esc(q.topic)+'</span><span class="pill pill-none">'+q.marks+" marks</span>"+
+      statusPill(qStatus(q))+'</div><div class="panel-body">'+statementHTML(q)+help+nav+"</div></div>"+
+      editorPanelHTML(q,q.type==="coding"?practiceCode(q):"",
+        {mcqSelected:practice.mcq[q.id]!=null?practice.mcq[q.id]:null,
+         mcqLocked:false,
+         mcqResult:lastRun&&lastRun.mode==="submit"?lastRun.result:null})+
+    "</div></div>";
+  document.getElementById("back-btn").addEventListener("click",renderDashboard);
+  var pq=document.getElementById("prev-q"),nq=document.getElementById("next-q");
+  if(pq)pq.addEventListener("click",function(){openPractice(currentQ-1);});
+  if(nq)nq.addEventListener("click",function(){openPractice(currentQ+1);});
+  document.getElementById("hint-btn").addEventListener("click",function(){showHint=!showHint;renderPractice();});
+  var solBtn=document.getElementById("solution-btn");
+  if(solBtn&&attempted)solBtn.addEventListener("click",function(){showSolution=!showSolution;renderPractice();});
+  var loadSol=document.getElementById("load-solution-btn");
+  if(loadSol)loadSol.addEventListener("click",function(){
+    practice.codes[q.id]=q.solution; savePractice(); renderPractice();
+  });
+  if(q.type==="mcq"){
+    document.querySelectorAll('input[name="mcq-opt"]').forEach(function(r){
+      r.addEventListener("change",function(){
+        practice.mcq[q.id]=Number(r.value); savePractice();
+        document.querySelectorAll(".mcq-option").forEach(function(el,i){
+          el.classList.toggle("selected",i===Number(r.value));
+        });
+      });
+    });
+  }
+  wireEditor(q,
+    function(){return practiceCode(q);},
+    function(v){practice.codes[q.id]=v;savePractice();},
+    function(){ /* Run */
+      if(q.type!=="coding")return;
+      lastRun={mode:"run",result:evaluate(q,practiceCode(q),false)};
+      activeTab="output"; refreshPanel();
+    },
+    function(){ /* Submit */
+      var result;
+      if(q.type==="mcq"){
+        if(practice.mcq[q.id]==null){
+          lastRun={mode:"submit",result:{cases:[{name:"Option chuno",pass:false,detail:"Pehle ek option select karo, phir Submit dabao."}],passed:0,total:1,score:0,error:null,output:[]}};
+          activeTab="tests"; refreshPanel(); return;
+        }
+        result=evaluateMcq(q,practice.mcq[q.id]);
+      }else{
+        result=evaluate(q,practiceCode(q),true);
+      }
+      lastRun={mode:"submit",result:result};
+      practice.attempts[q.id]=(practice.attempts[q.id]||0)+1;
+      if(practice.scores[q.id]==null||result.score>practice.scores[q.id])practice.scores[q.id]=result.score;
+      practice.status[q.id]=(practice.scores[q.id]>=q.marks)?"solved":"attempted";
+      savePractice();
+      activeTab="tests";
+      renderPractice(); /* refresh status pill + solution unlock */
+    });
+  practiceTimerInt=setInterval(function(){
+    var el=document.getElementById("practice-timer");
+    if(el)el.textContent="⏱ "+fmtTime((Date.now()-practiceTimerStart)/1000);
+  },1000);
+}
+
+/* ---------------- Test mode ---------------- */
+function renderInstructions(){
+  view="instructions"; stopTimers();
+  document.getElementById("app").innerHTML=
+    topbarHTML('<span class="meta">Test Mode</span>')+
+    '<div class="wrap" style="max-width:760px"><div class="card" style="padding:30px">'+
+    "<h1 style=\"font-size:26px\">Test Instructions</h1>"+
+    '<p class="sub">Shuru karne se pehle ye padh lo — bilkul exam hall wale rules hain.</p>'+
+    '<ul class="instr-list">'+
+    "<li><b>"+QUESTIONS.length+" questions</b> hain — 8 SQL coding + 1 MCQ. Total <b>"+TOTAL_MARKS+" marks</b>.</li>"+
+    "<li>Time limit: <b>45 minutes</b>. Timer khatm hote hi test apne aap submit ho jayega.</li>"+
+    "<li>Har coding question me <b>Run</b> se sample data par output dekho, <b>Submit</b> par saare test cases — hidden wala bhi — check honge aur output expected se match hoga.</li>"+
+    "<li>Marks test cases ke hisaab se milenge — jitne test cases pass, utne marks (partial credit hai).</li>"+
+    "<li>Test ke dauraan <b>Hint aur Solution nahi milega</b>. Solution test khatm hone ke baad Review me dikhega.</li>"+
+    "<li>Upar wali number strip (1–9) se kisi bhi question par ja sakte ho. Code auto-save hota hai, question badalne par code nahi udega.</li>"+
+    "<li><b>Finish Test</b> dabane par jo questions attempt kiye hain wo auto-check ho jayenge, chahe Submit dabaya ho ya nahi.</li>"+
+    "</ul>"+
+    '<div class="nav-row"><button id="instr-back">← Wapas</button><div class="spacer"></div>'+
+    '<button class="btn-green" id="instr-start" style="padding:12px 26px;font-size:16px">Start Test →</button></div>'+
+    "</div></div>";
+  document.getElementById("instr-back").addEventListener("click",renderDashboard);
+  document.getElementById("instr-start").addEventListener("click",startTest);
+  window.scrollTo(0,0);
+}
+function startTest(){
+  test={codes:{},mcq:{},results:{},idx:0,
+    startedAt:Date.now(),endTime:Date.now()+45*60*1000,finished:false,duration:0};
+  QUESTIONS.forEach(function(q){ if(q.type==="coding")test.codes[q.id]=q.starter; });
+  lastRun=null; activeTab="tests"; showHint=false; showSolution=false;
+  renderTestQuestion();
+  window.scrollTo(0,0);
+}
+function testAttempted(q){
+  if(test.results[q.id])return true;
+  if(q.type==="mcq")return test.mcq[q.id]!=null;
+  return (test.codes[q.id]||"").trim()!==q.starter.trim();
+}
+function paletteHTML(){
+  var btns=QUESTIONS.map(function(q,i){
+    var cls="pal-btn";
+    if(test.results[q.id])cls+=" submitted";
+    else if(testAttempted(q))cls+=" attempted";
+    if(i===test.idx)cls+=" current";
+    return '<button class="'+cls+'" data-pal="'+i+'" aria-label="Question '+(i+1)+'">'+(i+1)+"</button>";
+  }).join("");
+  return '<div class="palette"><span class="pal-label">Questions:</span>'+btns+
+    '<span class="legend">🟩 Submit ho gaya · 🟨 Attempt kiya · ⬜ Baaki hai</span></div>';
+}
+function renderTestQuestion(){
+  view="test"; stopTimers();
+  var q=QUESTIONS[test.idx];
+  var savedResult=test.results[q.id];
+  if(savedResult&&!lastRun)lastRun={mode:"submit",result:savedResult};
+  var nav='<div class="nav-row">'+
+    (test.idx>0?'<button id="prev-q">← Previous</button>':"")+
+    '<div class="spacer"></div>'+
+    (test.idx<QUESTIONS.length-1?'<button id="next-q">Next →</button>':"")+"</div>";
+  document.getElementById("app").innerHTML=
+    topbarHTML('<span class="meta">Test chal raha hai · Q'+(test.idx+1)+" / "+QUESTIONS.length+"</span>"+
+      '<span class="timer-chip" id="test-timer">⏱ 45:00</span>'+
+      '<button class="btn-green btn-sm" id="finish-btn">Finish Test</button>')+
+    '<div class="practice-wrap">'+paletteHTML()+'<div class="split">'+
+      '<div class="panel"><div class="panel-head"><span class="ptitle">Q'+(test.idx+1)+". "+esc(q.title)+"</span>"+
+      '<span class="pill pill-topic">'+esc(q.topic)+'</span><span class="pill pill-none">'+q.marks+" marks</span>"+
+      (savedResult?'<span class="pill '+(savedResult.passed===savedResult.total?"pill-solved":"pill-attempted")+'">Submitted · '+savedResult.score+"/"+q.marks+"</span>":"")+
+      '</div><div class="panel-body">'+statementHTML(q)+nav+"</div></div>"+
+      editorPanelHTML(q,q.type==="coding"?test.codes[q.id]:"",
+        {testMode:true,mcqSelected:test.mcq[q.id]!=null?test.mcq[q.id]:null,
+         mcqLocked:false,mcqResult:null})+
+    "</div></div>";
+  document.querySelectorAll("[data-pal]").forEach(function(b){
+    b.addEventListener("click",function(){ gotoTestQuestion(Number(b.getAttribute("data-pal"))); });
+  });
+  var pq=document.getElementById("prev-q"),nq=document.getElementById("next-q");
+  if(pq)pq.addEventListener("click",function(){gotoTestQuestion(test.idx-1);});
+  if(nq)nq.addEventListener("click",function(){gotoTestQuestion(test.idx+1);});
+  document.getElementById("finish-btn").addEventListener("click",confirmFinish);
+  if(q.type==="mcq"){
+    document.querySelectorAll('input[name="mcq-opt"]').forEach(function(r){
+      r.addEventListener("change",function(){
+        test.mcq[q.id]=Number(r.value);
+        document.querySelectorAll(".mcq-option").forEach(function(el,i){
+          el.classList.toggle("selected",i===Number(r.value));
+        });
+        refreshPalette();
+      });
+    });
+  }
+  wireEditor(q,
+    function(){return test.codes[q.id];},
+    function(v){test.codes[q.id]=v;},
+    function(){
+      if(q.type!=="coding")return;
+      lastRun={mode:"run",result:evaluate(q,test.codes[q.id],false)};
+      activeTab="output"; refreshPanel();
+    },
+    function(){
+      var result;
+      if(q.type==="mcq"){
+        if(test.mcq[q.id]==null){
+          lastRun={mode:"submit",result:{cases:[{name:"Option chuno",pass:false,detail:"Pehle ek option select karo, phir Submit dabao."}],passed:0,total:1,score:0,error:null,output:[]}};
+          activeTab="tests"; refreshPanel(); return;
+        }
+        result=evaluateMcq(q,test.mcq[q.id]);
+      }else{
+        result=evaluate(q,test.codes[q.id],true);
+      }
+      test.results[q.id]=result;
+      lastRun={mode:"submit",result:result};
+      activeTab="tests";
+      renderTestQuestion();
+    });
+  updateTestTimer();
+  testTimerInt=setInterval(updateTestTimer,1000);
+}
+function refreshPalette(){
+  var pal=document.querySelector(".palette");
+  if(pal)pal.outerHTML=paletteHTML();
+  document.querySelectorAll("[data-pal]").forEach(function(b){
+    b.addEventListener("click",function(){ gotoTestQuestion(Number(b.getAttribute("data-pal"))); });
+  });
+}
+function gotoTestQuestion(i){
+  test.idx=i; lastRun=null; activeTab="tests";
+  renderTestQuestion();
+  window.scrollTo(0,0);
+}
+function updateTestTimer(){
+  if(!test||test.finished)return;
+  var remain=(test.endTime-Date.now())/1000;
+  var el=document.getElementById("test-timer");
+  if(el){
+    el.textContent="⏱ "+fmtTime(remain);
+    el.classList.toggle("low",remain<300);
+  }
+  if(remain<=0)finishTest(true);
+}
+function confirmFinish(){
+  var unattempted=QUESTIONS.filter(function(q){return !testAttempted(q);}).length;
+  var unsubmitted=QUESTIONS.filter(function(q){return testAttempted(q)&&!test.results[q.id];}).length;
+  var msg="";
+  if(unattempted)msg+=unattempted+" question(s) attempt hi nahi hue — unke 0 marks milenge. ";
+  if(unsubmitted)msg+=unsubmitted+" attempt kiye hue question(s) Submit nahi hue — wo auto-check ho jayenge. ";
+  if(!msg)msg="Saare questions submit ho chuke hain.";
+  msg+="Finish karne ke baad jawab badal nahi sakte.";
+  showConfirm("Test finish karu?",msg,"Haan, Finish Test",function(){finishTest(false);});
+}
+function finishTest(auto){
+  if(!test||test.finished)return;
+  test.finished=true;
+  test.duration=Math.min(45*60,Math.round((Date.now()-test.startedAt)/1000));
+  QUESTIONS.forEach(function(q){
+    if(test.results[q.id])return;
+    if(!testAttempted(q)){
+      test.results[q.id]={cases:[{name:"Attempt nahi kiya",pass:false,detail:"Ye question attempt hi nahi hua."}],
+        passed:0,total:q.type==="mcq"?1:0,score:0,error:null,output:[],unattempted:true};
+      return;
+    }
+    test.results[q.id]=q.type==="mcq"?evaluateMcq(q,test.mcq[q.id]):evaluate(q,test.codes[q.id],true);
+  });
+  var total=QUESTIONS.reduce(function(s,q){return s+test.results[q.id].score;},0);
+  total=Math.round(total*10)/10;
+  test.totalScore=total; test.autoSubmitted=!!auto;
+  var now=new Date();
+  var dateStr=now.toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"})+
+    ", "+now.toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit"});
+  testRecord={
+    best:testRecord?Math.max(testRecord.best,total):total,
+    lastScore:total,lastDate:dateStr,
+    detail:{codes:test.codes,mcq:test.mcq,results:test.results,idx:0,
+      startedAt:test.startedAt,endTime:test.endTime,finished:true,
+      duration:test.duration,totalScore:total,autoSubmitted:!!auto}
+  };
+  saveJSON("sqlTestRecordV1",testRecord);
+  renderResult();
+}
+function renderResult(){
+  view="result"; stopTimers();
+  var total=test.totalScore;
+  var pct=Math.round(total/TOTAL_MARKS*100);
+  var rows=QUESTIONS.map(function(q,i){
+    var r=test.results[q.id];
+    var st=r.unattempted?'<span class="pill pill-none">Not Attempted</span>':
+      r.passed===r.total&&r.total>0?'<span class="pill pill-solved">✓ Correct</span>':
+      r.score>0?'<span class="pill pill-attempted">Partial</span>':
+      '<span class="pill pill-attempted">Wrong</span>';
+    return "<tr><td>"+(i+1)+'</td><td class="qtitle" style="font-weight:650">'+esc(q.title)+"</td>"+
+      "<td>"+(r.total?r.passed+"/"+r.total:"—")+"</td>"+
+      "<td><b>"+r.score+"</b> / "+q.marks+"</td><td>"+st+"</td>"+
+      '<td><button class="btn-sm" data-review="'+i+'">Review</button></td></tr>';
+  }).join("");
+  document.getElementById("app").innerHTML=
+    topbarHTML('<span class="meta">Test Result</span>')+
+    '<div class="wrap" style="max-width:900px">'+
+    '<div class="card score-hero"><div class="big">'+total+'<span class="of"> / '+TOTAL_MARKS+'</span></div>'+
+    '<p style="margin:10px 0 0;font-size:17px">'+
+    (pct>=90?"🔥 Zabardast! Exam ke liye taiyaar ho.":pct>=70?"👍 Bahut badhiya! Thodi aur practice aur full marks pakke.":
+     pct>=45?"💪 Theek hai, lekin galtiyan Review me dekh ke sudharo.":"📚 Koi baat nahi — Review me har solution samjho, phir dobara test do.")+"</p>"+
+    '<p class="note">Time liya: '+fmtTime(test.duration)+" / 45:00"+
+    (test.autoSubmitted?" · Timer khatm hone par auto-submit hua":"")+
+    (testRecord?" · Best score: "+testRecord.best+" / "+TOTAL_MARKS:"")+"</p></div>"+
+    '<div class="card" style="margin-top:20px;padding:8px 14px">'+
+    '<table class="result-table"><thead><tr><th>#</th><th>Question</th><th>Test Cases</th><th>Marks</th><th>Status</th><th></th></tr></thead>'+
+    "<tbody>"+rows+"</tbody></table></div>"+
+    '<div class="nav-row"><button id="result-home">← Saare Questions</button><div class="spacer"></div>'+
+    '<button class="btn-primary" id="retake-btn">↺ Dobara Test Do</button></div></div>';
+  document.getElementById("result-home").addEventListener("click",renderDashboard);
+  document.getElementById("retake-btn").addEventListener("click",renderInstructions);
+  document.querySelectorAll("[data-review]").forEach(function(b){
+    b.addEventListener("click",function(){ reviewIdx=Number(b.getAttribute("data-review")); renderReview(); });
+  });
+  window.scrollTo(0,0);
+}
+function renderReview(){
+  view="review"; stopTimers();
+  var q=QUESTIONS[reviewIdx];
+  var r=test.results[q.id]||{cases:[],passed:0,total:0,score:0,output:[]};
+  var pal=QUESTIONS.map(function(qq,i){
+    var rr=test.results[qq.id];
+    var cls="pal-btn"+(rr&&rr.passed===rr.total&&rr.total>0?" submitted":rr&&rr.score>0?" attempted":"")+
+      (i===reviewIdx?" current":"");
+    return '<button class="'+cls+'" data-rev-pal="'+i+'">'+(i+1)+"</button>";
+  }).join("");
+  var codeBlock=q.type==="coding"
+    ?'<h3>Tumhara code</h3><div class="solution-box" style="margin-top:0"><pre>'+esc(test.codes[q.id]||"(kuch nahi likha)")+"</pre></div>"
+    :'<h3>Tumhara jawab</h3>'+mcqOptionsHTML(q,test.mcq[q.id]!=null?test.mcq[q.id]:null,true,r);
+  document.getElementById("app").innerHTML=
+    topbarHTML('<button class="btn-sm" id="review-back" style="background:#1b3560;border-color:#2c4a7d;color:#fff">← Result</button>'+
+      '<span class="meta">Review · Score '+test.totalScore+" / "+TOTAL_MARKS+"</span>")+
+    '<div class="practice-wrap"><div class="palette"><span class="pal-label">Review:</span>'+pal+"</div>"+
+    '<div class="split">'+
+      '<div class="panel"><div class="panel-head"><span class="ptitle">Q'+(reviewIdx+1)+". "+esc(q.title)+"</span>"+
+      '<span class="pill pill-topic">'+esc(q.topic)+'</span><span class="pill pill-none">'+r.score+" / "+q.marks+" marks</span>"+
+      '</div><div class="panel-body">'+statementHTML(q)+
+      '<div class="solution-box"><b>Sahi Solution</b>'+
+      (q.type==="coding"?"<pre>"+esc(q.solution)+"</pre>":"<p>"+esc(q.solution)+"</p>")+
+      "<p><b>Samjho:</b> "+esc(q.explanation)+"</p></div>"+
+      '<div class="nav-row">'+(reviewIdx>0?'<button id="rev-prev">← Previous</button>':"")+
+      '<div class="spacer"></div>'+
+      (reviewIdx<QUESTIONS.length-1?'<button id="rev-next">Next →</button>':"")+"</div>"+
+      "</div></div>"+
+      '<div class="panel"><div class="panel-head"><span class="ptitle">Test Cases &amp; Output</span></div>'+
+      '<div class="panel-body">'+casesHTML(r,"submit")+
+      (r.output&&r.output.length?"<h3>Output</h3>"+outputHTML(r):"")+codeBlock+"</div></div>"+
+    "</div></div>";
+  document.getElementById("review-back").addEventListener("click",renderResult);
+  document.querySelectorAll("[data-rev-pal]").forEach(function(b){
+    b.addEventListener("click",function(){ reviewIdx=Number(b.getAttribute("data-rev-pal")); renderReview(); });
+  });
+  var rp=document.getElementById("rev-prev"),rn=document.getElementById("rev-next");
+  if(rp)rp.addEventListener("click",function(){reviewIdx--;renderReview();});
+  if(rn)rn.addEventListener("click",function(){reviewIdx++;renderReview();});
+  window.scrollTo(0,0);
+}
+
+/* ---------------- Modal + misc ---------------- */
+function showConfirm(title,msg,confirmLabel,onConfirm){
+  var root=document.getElementById("modal-root");
+  root.innerHTML='<div class="modal-bg"><div class="modal"><h2>'+esc(title)+"</h2><p>"+esc(msg)+"</p>"+
+    '<div class="nav-row"><button id="modal-cancel">Cancel</button><div class="spacer"></div>'+
+    '<button class="btn-green" id="modal-ok">'+esc(confirmLabel)+"</button></div></div></div>";
+  document.getElementById("modal-cancel").addEventListener("click",function(){root.innerHTML="";});
+  document.getElementById("modal-ok").addEventListener("click",function(){root.innerHTML="";onConfirm();});
+}
+function stopTimers(){
+  if(practiceTimerInt){clearInterval(practiceTimerInt);practiceTimerInt=null;}
+  if(testTimerInt){clearInterval(testTimerInt);testTimerInt=null;}
+}
+
+renderDashboard();
+</script>
+</body>
+</html>
