@@ -109,12 +109,17 @@
     background:var(--blue-soft);color:var(--blue-dark);font-weight:800;font-size:14px}
   .qtable .qtitle{font-weight:700}
   .qtable .qtitle small{display:block;color:var(--muted);font-weight:500;font-size:13px;margin-top:2px}
+  .qtable tr.qgroup td{background:#f4f8ff;border-bottom:1px solid var(--line);padding:13px 12px}
+  .qtable tr.qgroup:hover{background:#f4f8ff}
+  .qgroup span{display:block;font-weight:800;color:var(--navy);letter-spacing:.1px}
+  .qgroup small{display:block;color:var(--muted);font-size:13px;margin-top:1px}
   .pill{display:inline-flex;align-items:center;gap:5px;padding:3px 11px;border-radius:999px;
     font-size:12.5px;font-weight:700;white-space:nowrap}
   .pill-topic{background:var(--blue-soft);color:var(--blue-dark)}
   .pill-t1{background:#e0f5f1;color:#0b6e5d}
   .pill-t2{background:#efe9fd;color:#5b3bb5}
   .pill-t3{background:#fff1de;color:#9a5b00}
+  .pill-bcnf{background:#dff3ff;color:#075985}
   .pill-exam{background:#fde8ef;color:#a61c4d}
   .pill-solved{background:var(--green-bg);color:var(--green-dark)}
   .pill-attempted{background:var(--amber-bg);color:var(--amber)}
@@ -174,8 +179,17 @@
   .data-table th{background:var(--blue-soft);color:var(--navy);font-weight:700}
   .data-table tbody tr:nth-child(even){background:#f8faff}
   .table-scroll{overflow-x:auto}
+  .statement .schema-line{white-space:normal;overflow-wrap:anywhere;line-height:1.55}
+  .statement .table-scroll{overflow-x:visible}
+  .statement .data-table{width:100%;font-size:13px}
+  .statement .data-table th,.statement .data-table td{
+    white-space:normal;overflow-wrap:anywhere;padding:7px 8px;vertical-align:top}
   .target-list{margin:8px 0;padding-left:20px}
   .target-list li{margin:7px 0}
+  .task-list{margin:8px 0;padding-left:24px}
+  .task-list li{margin:9px 0;padding-left:2px}
+  .violation{background:#fffaf0;border:1px solid var(--amber-line);border-radius:12px;padding:14px 18px;margin:16px 0}
+  .violation p{margin:0}
   .note{color:var(--muted);font-size:14px}
   .constraints{background:#fffdf5;border:1px solid var(--amber-line);border-radius:12px;padding:14px 18px;margin-top:20px}
   .constraints b{font-size:13px;letter-spacing:.7px;text-transform:uppercase;color:var(--amber)}
@@ -324,6 +338,18 @@
     .practice-wrap{padding:14px 10px 46px}
     .panel-body{padding:18px 16px 22px}
     .panel-head{padding:14px 16px}
+    .schema-line{white-space:normal;overflow-wrap:anywhere;line-height:1.55}
+    .table-scroll{overflow-x:visible}
+    .data-table{width:100%;table-layout:fixed;font-size:12px}
+    .data-table th,.data-table td{white-space:normal;overflow-wrap:anywhere;padding:6px 5px;vertical-align:top}
+    .statement .data-table,.statement .data-table tbody{display:block;width:100%}
+    .statement .data-table thead{display:none}
+    .statement .data-table tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+      gap:4px 14px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:10px;background:#fff}
+    .statement .data-table tbody tr:nth-child(even){background:#f8faff}
+    .statement .data-table td{display:block;width:auto;border:none;padding:5px 0;font-size:13.5px}
+    .statement .data-table td::before{content:attr(data-label);display:block;color:var(--muted);
+      font-size:11px;font-weight:750;letter-spacing:.2px;margin-bottom:1px;overflow-wrap:anywhere}
     .topbar{padding:11px 14px}
     .brand small{display:none}
     .action-bar .btn-run,.action-bar .btn-green{flex:1}
@@ -493,9 +519,185 @@ var QUESTIONS = [
   hint:"Both emp_name and emp_dept depend only on emp_id, so they go together into the Employees table. The project_name goes into Projects, and hours_worked depends on the complete key, so it stays in Assignments.",
   solution:"CREATE TABLE Employees (\n    emp_id INT PRIMARY KEY,\n    emp_name VARCHAR(50),\n    emp_dept VARCHAR(50)\n);\n\nCREATE TABLE Projects (\n    project_id INT PRIMARY KEY,\n    project_name VARCHAR(100)\n);\n\nCREATE TABLE Assignments (\n    emp_id INT,\n    project_id INT,\n    hours_worked INT,\n    PRIMARY KEY (emp_id, project_id),\n    FOREIGN KEY (emp_id) REFERENCES Employees(emp_id),\n    FOREIGN KEY (project_id) REFERENCES Projects(project_id)\n);\n\nINSERT INTO Employees\nSELECT DISTINCT emp_id, emp_name, emp_dept FROM ProjectAssignment;\n\nINSERT INTO Projects\nSELECT DISTINCT project_id, project_name FROM ProjectAssignment;\n\nINSERT INTO Assignments\nSELECT emp_id, project_id, hours_worked FROM ProjectAssignment;",
   explanation:"All three partially dependent columns have been moved to their correct tables. Assignments retains only hours_worked, which depends on the complete key, so the 2NF decomposition is complete."
+},
+{
+  id:"q10", topic:"2NF", marks:5, type:"coding", courseFormat:true,
+  title:"Normalization - 2NF", subtitle:"Movie cast · Advanced normalization set",
+  scenario:"A film database stores cast details in the table <code>MovieCastRaw</code>. Normalize this table into <b>Second Normal Form (2NF)</b>.",
+  fds:["movie_id → movie_title, release_year","actor_id → actor_name","(movie_id, actor_id) → role_name, fee"],
+  violation:"The candidate key is <code>(movie_id, actor_id)</code>, but the movie facts depend only on <code>movie_id</code> and the actor name depends only on <code>actor_id</code>; these partial dependencies violate 2NF.",
+  tasks:[
+    "Create <code>Movies</code>, <code>Actors</code> and <code>MovieCast</code> with the primary keys and foreign keys shown in Expected Tables.",
+    "Populate <code>Movies</code> and <code>Actors</code> first from <code>MovieCastRaw</code> using <code>INSERT INTO ... SELECT DISTINCT ...</code>, so repeated movie and actor facts are stored only once.",
+    "Populate <code>MovieCast</code> from <code>MovieCastRaw</code> using <code>INSERT INTO ... SELECT ...</code>; keep <code>role_name</code> and <code>fee</code> with the complete composite key.",
+    "Use the exact table and column names given below. Do not type the sample rows as fixed <code>VALUES</code>, because your code is also checked on different data."
+  ],
+  source:{name:"MovieCastRaw", columns:["movie_id","actor_id","movie_title","release_year","actor_name","role_name","fee"],
+    rows:[[501,901,"Monsoon Letters",2024,"Aarav Mehta","Kabir",750000],[501,902,"Monsoon Letters",2024,"Meera Rao","Anaya",650000],[502,901,"City of Kites",2023,"Aarav Mehta","Inspector Dev",500000],[502,903,"City of Kites",2023,"Kabir Shah","Rohan",450000],[503,902,"The Last Train",2025,"Meera Rao","Sara",700000]]},
+  targets:[
+    {name:"Movies", columns:["movie_id","movie_title","release_year"], pk:["movie_id"],
+     rows:[[501,"Monsoon Letters",2024],[502,"City of Kites",2023],[503,"The Last Train",2025]]},
+    {name:"Actors", columns:["actor_id","actor_name"], pk:["actor_id"],
+     rows:[[901,"Aarav Mehta"],[902,"Meera Rao"],[903,"Kabir Shah"]]},
+    {name:"MovieCast", columns:["movie_id","actor_id","role_name","fee"], pk:["movie_id","actor_id"],
+     fk:"movie_id references Movies(movie_id); actor_id references Actors(actor_id)",
+     rows:[[501,901,"Kabir",750000],[501,902,"Anaya",650000],[502,901,"Inspector Dev",500000],[502,903,"Rohan",450000],[503,902,"Sara",700000]]}],
+  hidden:{sourceRows:[[601,801,"Paper Boats",2022,"Naina Kapoor","Ira",400000],[601,802,"Paper Boats",2022,"Rohan Verma","Arjun",350000],[602,801,"Winter Market",2026,"Naina Kapoor","Leena",550000],[603,803,"Glass House",2021,"Devika Nair","Maya",300000],[603,802,"Glass House",2021,"Rohan Verma","Vikram",425000]],
+    targetRows:[[[601,"Paper Boats",2022],[602,"Winter Market",2026],[603,"Glass House",2021]],[[801,"Naina Kapoor"],[802,"Rohan Verma"],[803,"Devika Nair"]],[[601,801,"Ira",400000],[601,802,"Arjun",350000],[602,801,"Leena",550000],[603,803,"Maya",300000],[603,802,"Vikram",425000]]]},
+  starter:"-- Q10: Normalization - 2NF (5 marks)\n-- Movies(movie_id, movie_title, release_year)  PK = movie_id\n-- Actors(actor_id, actor_name)                 PK = actor_id\n-- MovieCast(movie_id, actor_id, role_name, fee)\n--                                              PK = (movie_id, actor_id)\n-- Populate the tables from MovieCastRaw.\n-- Use SELECT DISTINCT where repeated facts must collapse.\n\nSELECT * FROM MovieCastRaw;\n",
+  hint:"Group the attributes by their determinant: everything determined by movie_id alone goes to Movies, actor_name goes to Actors, and only role_name and fee need both IDs, so they remain in MovieCast.",
+  solution:"CREATE TABLE Movies (\n    movie_id INT PRIMARY KEY,\n    movie_title VARCHAR(100),\n    release_year INT\n);\n\nCREATE TABLE Actors (\n    actor_id INT PRIMARY KEY,\n    actor_name VARCHAR(50)\n);\n\nCREATE TABLE MovieCast (\n    movie_id INT,\n    actor_id INT,\n    role_name VARCHAR(50),\n    fee INT,\n    PRIMARY KEY (movie_id, actor_id),\n    FOREIGN KEY (movie_id) REFERENCES Movies(movie_id),\n    FOREIGN KEY (actor_id) REFERENCES Actors(actor_id)\n);\n\nINSERT INTO Movies\nSELECT DISTINCT movie_id, movie_title, release_year FROM MovieCastRaw;\n\nINSERT INTO Actors\nSELECT DISTINCT actor_id, actor_name FROM MovieCastRaw;\n\nINSERT INTO MovieCast\nSELECT movie_id, actor_id, role_name, fee FROM MovieCastRaw;",
+  explanation:"Both partial-dependency groups have been removed: movie facts are stored once in Movies and actor facts once in Actors. MovieCast keeps only the role and fee, which depend on the complete key (movie_id, actor_id), so the decomposition is in 2NF."
+},
+{
+  id:"q11", topic:"2NF", marks:5, type:"coding", courseFormat:true,
+  title:"Normalization - 2NF", subtitle:"Flight bookings · Advanced normalization set",
+  scenario:"An airline booking system stores flight and passenger details together in <code>FlightBookingRaw</code>. Normalize this table into <b>Second Normal Form (2NF)</b>.",
+  fds:["flight_id → airline, departure_date","passenger_id → passenger_name","(flight_id, passenger_id) → seat_no, ticket_price"],
+  violation:"The candidate key is <code>(flight_id, passenger_id)</code>, but the airline and departure date depend only on <code>flight_id</code> and the passenger name depends only on <code>passenger_id</code>, so the table contains partial dependencies and is not in 2NF.",
+  tasks:[
+    "Create <code>Flights</code>, <code>Passengers</code> and <code>Bookings</code> with the primary keys and foreign keys shown in Expected Tables.",
+    "Populate <code>Flights</code> and <code>Passengers</code> first from <code>FlightBookingRaw</code> using <code>INSERT INTO ... SELECT DISTINCT ...</code>.",
+    "Populate <code>Bookings</code> from <code>FlightBookingRaw</code> using <code>INSERT INTO ... SELECT ...</code>; the seat number and ticket price belong to one passenger on one flight.",
+    "Use the exact table and column names given below and select the data from the source table instead of typing fixed sample rows, because your code is also checked on different data."
+  ],
+  source:{name:"FlightBookingRaw", columns:["flight_id","passenger_id","airline","departure_date","passenger_name","seat_no","ticket_price"],
+    rows:[[701,1001,"Air India","2026-12-20","Arjun Malhotra","12A",8500],[701,1002,"Air India","2026-12-20","Sara Khan","12B",8500],[702,1001,"IndiGo","2026-12-21","Arjun Malhotra","8C",6200],[702,1003,"IndiGo","2026-12-21","Riya Sharma","8D",6400],[703,1002,"Vistara","2026-12-22","Sara Khan","4A",9800]]},
+  targets:[
+    {name:"Flights", columns:["flight_id","airline","departure_date"], pk:["flight_id"],
+     rows:[[701,"Air India","2026-12-20"],[702,"IndiGo","2026-12-21"],[703,"Vistara","2026-12-22"]]},
+    {name:"Passengers", columns:["passenger_id","passenger_name"], pk:["passenger_id"],
+     rows:[[1001,"Arjun Malhotra"],[1002,"Sara Khan"],[1003,"Riya Sharma"]]},
+    {name:"Bookings", columns:["flight_id","passenger_id","seat_no","ticket_price"], pk:["flight_id","passenger_id"],
+     fk:"flight_id references Flights(flight_id); passenger_id references Passengers(passenger_id)",
+     rows:[[701,1001,"12A",8500],[701,1002,"12B",8500],[702,1001,"8C",6200],[702,1003,"8D",6400],[703,1002,"4A",9800]]}],
+  hidden:{sourceRows:[[801,2001,"Akasa Air","2027-01-05","Neha Gupta","15A",7200],[801,2002,"Akasa Air","2027-01-05","Vikram Singh","15B",7200],[802,2001,"Air India","2027-01-06","Neha Gupta","9C",9100],[803,2003,"IndiGo","2027-01-07","Ananya Iyer","3D",5800],[803,2002,"IndiGo","2027-01-07","Vikram Singh","3E",5900]],
+    targetRows:[[[801,"Akasa Air","2027-01-05"],[802,"Air India","2027-01-06"],[803,"IndiGo","2027-01-07"]],[[2001,"Neha Gupta"],[2002,"Vikram Singh"],[2003,"Ananya Iyer"]],[[801,2001,"15A",7200],[801,2002,"15B",7200],[802,2001,"9C",9100],[803,2003,"3D",5800],[803,2002,"3E",5900]]]},
+  starter:"-- Q11: Normalization - 2NF (5 marks)\n-- Flights(flight_id, airline, departure_date) PK = flight_id\n-- Passengers(passenger_id, passenger_name)    PK = passenger_id\n-- Bookings(flight_id, passenger_id, seat_no, ticket_price)\n--                                              PK = (flight_id, passenger_id)\n-- Populate the tables from FlightBookingRaw.\n-- Use SELECT DISTINCT where repeated facts must collapse.\n\nSELECT * FROM FlightBookingRaw;\n",
+  hint:"Ask what each column really describes: airline and departure_date describe the flight, passenger_name describes the passenger, and seat_no with ticket_price describe the booking made by that passenger on that flight.",
+  solution:"CREATE TABLE Flights (\n    flight_id INT PRIMARY KEY,\n    airline VARCHAR(50),\n    departure_date DATE\n);\n\nCREATE TABLE Passengers (\n    passenger_id INT PRIMARY KEY,\n    passenger_name VARCHAR(50)\n);\n\nCREATE TABLE Bookings (\n    flight_id INT,\n    passenger_id INT,\n    seat_no VARCHAR(10),\n    ticket_price INT,\n    PRIMARY KEY (flight_id, passenger_id),\n    FOREIGN KEY (flight_id) REFERENCES Flights(flight_id),\n    FOREIGN KEY (passenger_id) REFERENCES Passengers(passenger_id)\n);\n\nINSERT INTO Flights\nSELECT DISTINCT flight_id, airline, departure_date FROM FlightBookingRaw;\n\nINSERT INTO Passengers\nSELECT DISTINCT passenger_id, passenger_name FROM FlightBookingRaw;\n\nINSERT INTO Bookings\nSELECT flight_id, passenger_id, seat_no, ticket_price FROM FlightBookingRaw;",
+  explanation:"The two partial dependencies have been separated into Flights and Passengers. Bookings retains only seat_no and ticket_price, which depend on the complete key (flight_id, passenger_id), so the result is in 2NF."
+},
+{
+  id:"q12", topic:"3NF", marks:5, type:"coding", courseFormat:true,
+  title:"Normalization - 3NF", subtitle:"Players, teams and coaches · Advanced normalization set",
+  scenario:"A sports league stores player, team and coach details in <code>PlayerRaw</code>. Normalize this table into <b>Third Normal Form (3NF)</b>.",
+  fds:["player_id → player_name, team_id","team_id → team_name, coach_id","coach_id → coach_name"],
+  violation:"The dependency chain <code>player_id → team_id → coach_id → coach_name</code> creates transitive dependencies, so team and coach facts are repeated for every player and the table is not in 3NF.",
+  tasks:[
+    "Create <code>Coaches</code>, <code>Teams</code> and <code>Players</code> with the primary keys and foreign keys shown in Expected Tables.",
+    "Populate the tables in dependency order — <code>Coaches</code> first, then <code>Teams</code>, then <code>Players</code> — using <code>INSERT INTO ... SELECT</code> from <code>PlayerRaw</code>, with <code>DISTINCT</code> where repeated facts must collapse.",
+    "Keep only <code>coach_id</code> in <code>Teams</code> and only <code>team_id</code> in <code>Players</code>, so each name is stored in exactly one table.",
+    "Use the exact table and column names given below and select the data from the source table instead of typing fixed sample rows, because your code is also checked on different data."
+  ],
+  source:{name:"PlayerRaw", columns:["player_id","player_name","team_id","team_name","coach_id","coach_name"],
+    rows:[[1,"Aarav Singh",10,"Northern Hawks",100,"Rahul Verma"],[2,"Kabir Mehta",10,"Northern Hawks",100,"Rahul Verma"],[3,"Meera Nair",20,"Coastal Strikers",200,"Anita Rao"],[4,"Rohan Das",20,"Coastal Strikers",200,"Anita Rao"],[5,"Sara Thomas",30,"Mountain Royals",300,"Vikram Sethi"]]},
+  targets:[
+    {name:"Coaches", columns:["coach_id","coach_name"], pk:["coach_id"],
+     rows:[[100,"Rahul Verma"],[200,"Anita Rao"],[300,"Vikram Sethi"]]},
+    {name:"Teams", columns:["team_id","team_name","coach_id"], pk:["team_id"],
+     fk:"coach_id references Coaches(coach_id)",
+     rows:[[10,"Northern Hawks",100],[20,"Coastal Strikers",200],[30,"Mountain Royals",300]]},
+    {name:"Players", columns:["player_id","player_name","team_id"], pk:["player_id"],
+     fk:"team_id references Teams(team_id)",
+     rows:[[1,"Aarav Singh",10],[2,"Kabir Mehta",10],[3,"Meera Nair",20],[4,"Rohan Das",20],[5,"Sara Thomas",30]]}],
+  hidden:{sourceRows:[[6,"Dev Patel",40,"Desert Falcons",400,"Imran Sheikh"],[7,"Isha Kapoor",40,"Desert Falcons",400,"Imran Sheikh"],[8,"Arnav Rao",50,"River Titans",500,"Kavita Menon"],[9,"Maya Pillai",60,"Forest Rangers",600,"Joseph Mathew"],[10,"Nikhil Bose",50,"River Titans",500,"Kavita Menon"]],
+    targetRows:[[[400,"Imran Sheikh"],[500,"Kavita Menon"],[600,"Joseph Mathew"]],[[40,"Desert Falcons",400],[50,"River Titans",500],[60,"Forest Rangers",600]],[[6,"Dev Patel",40],[7,"Isha Kapoor",40],[8,"Arnav Rao",50],[9,"Maya Pillai",60],[10,"Nikhil Bose",50]]]},
+  starter:"-- Q12: Normalization - 3NF (5 marks)\n-- Coaches(coach_id, coach_name)          PK = coach_id\n-- Teams(team_id, team_name, coach_id)    PK = team_id, FK = coach_id\n-- Players(player_id, player_name, team_id)\n--                                        PK = player_id, FK = team_id\n-- Populate in dependency order from PlayerRaw.\n-- Use SELECT DISTINCT where repeated facts must collapse.\n\nSELECT * FROM PlayerRaw;\n",
+  hint:"Follow the chain from the far end: coach_id determines coach_name, team_id determines the team name and its coach, and player_id determines the player name and team. Each determinant becomes the key of its own table.",
+  solution:"CREATE TABLE Coaches (\n    coach_id INT PRIMARY KEY,\n    coach_name VARCHAR(50)\n);\n\nCREATE TABLE Teams (\n    team_id INT PRIMARY KEY,\n    team_name VARCHAR(50),\n    coach_id INT,\n    FOREIGN KEY (coach_id) REFERENCES Coaches(coach_id)\n);\n\nCREATE TABLE Players (\n    player_id INT PRIMARY KEY,\n    player_name VARCHAR(50),\n    team_id INT,\n    FOREIGN KEY (team_id) REFERENCES Teams(team_id)\n);\n\nINSERT INTO Coaches\nSELECT DISTINCT coach_id, coach_name FROM PlayerRaw;\n\nINSERT INTO Teams\nSELECT DISTINCT team_id, team_name, coach_id FROM PlayerRaw;\n\nINSERT INTO Players\nSELECT player_id, player_name, team_id FROM PlayerRaw;",
+  explanation:"The transitive chain has been broken at every level: coach facts live in Coaches, team facts in Teams, and player facts in Players. Every non-key attribute now depends directly on its table key, so the design is in 3NF."
+},
+{
+  id:"q13", topic:"3NF", marks:5, type:"coding", courseFormat:true,
+  title:"Normalization - 3NF", subtitle:"Tasks, projects, clients and cities · Advanced normalization set",
+  scenario:"A project-management system stores task, project, client and city details in <code>TaskRaw</code>. Normalize this table into <b>Third Normal Form (3NF)</b>.",
+  fds:["task_id → task_name, project_id","project_id → project_name, client_id","client_id → client_name, city_id","city_id → city_name"],
+  violation:"The chain <code>task_id → project_id → client_id → city_id → city_name</code> contains transitive dependencies at three levels, so project, client and city facts are repeated and the table is not in 3NF.",
+  tasks:[
+    "Create <code>Cities</code>, <code>Clients</code>, <code>Projects</code> and <code>Tasks</code> with the primary keys and foreign keys shown in Expected Tables.",
+    "Populate the tables in dependency order — <code>Cities</code>, <code>Clients</code>, <code>Projects</code>, then <code>Tasks</code> — using <code>INSERT INTO ... SELECT</code> from <code>TaskRaw</code>, with <code>DISTINCT</code> where repeated facts must collapse.",
+    "Notice that two different clients can belong to the same city: the city name must still be stored only once, in <code>Cities</code>.",
+    "Use the exact table and column names given below and select the data from the source table instead of typing fixed sample rows, because your code is also checked on different data."
+  ],
+  source:{name:"TaskRaw", columns:["task_id","task_name","project_id","project_name","client_id","client_name","city_id","city_name"],
+    rows:[[1001,"Design homepage",101,"Website Revamp",11,"Nova Retail",1,"Bengaluru"],[1002,"Build checkout",101,"Website Revamp",11,"Nova Retail",1,"Bengaluru"],[1003,"Create login screen",102,"Mobile App",12,"Orbit Health",1,"Bengaluru"],[1004,"Add payment alerts",102,"Mobile App",12,"Orbit Health",1,"Bengaluru"],[1005,"Migrate stock data",103,"Inventory Upgrade",13,"GreenKart",2,"Pune"]]},
+  targets:[
+    {name:"Cities", columns:["city_id","city_name"], pk:["city_id"],
+     rows:[[1,"Bengaluru"],[2,"Pune"]]},
+    {name:"Clients", columns:["client_id","client_name","city_id"], pk:["client_id"],
+     fk:"city_id references Cities(city_id)",
+     rows:[[11,"Nova Retail",1],[12,"Orbit Health",1],[13,"GreenKart",2]]},
+    {name:"Projects", columns:["project_id","project_name","client_id"], pk:["project_id"],
+     fk:"client_id references Clients(client_id)",
+     rows:[[101,"Website Revamp",11],[102,"Mobile App",12],[103,"Inventory Upgrade",13]]},
+    {name:"Tasks", columns:["task_id","task_name","project_id"], pk:["task_id"],
+     fk:"project_id references Projects(project_id)",
+     rows:[[1001,"Design homepage",101],[1002,"Build checkout",101],[1003,"Create login screen",102],[1004,"Add payment alerts",102],[1005,"Migrate stock data",103]]}],
+  hidden:{sourceRows:[[2001,"Import customer records",201,"CRM Migration",21,"Alpha Finance",4,"Hyderabad"],[2002,"Configure reports",201,"CRM Migration",21,"Alpha Finance",4,"Hyderabad"],[2003,"Book appointment flow",202,"Patient Portal",22,"CarePoint Clinics",4,"Hyderabad"],[2004,"Send reminders",202,"Patient Portal",22,"CarePoint Clinics",4,"Hyderabad"],[2005,"Track shipments",203,"Delivery Tracker",23,"SwiftKart",5,"Kochi"]],
+    targetRows:[[[4,"Hyderabad"],[5,"Kochi"]],[[21,"Alpha Finance",4],[22,"CarePoint Clinics",4],[23,"SwiftKart",5]],[[201,"CRM Migration",21],[202,"Patient Portal",22],[203,"Delivery Tracker",23]],[[2001,"Import customer records",201],[2002,"Configure reports",201],[2003,"Book appointment flow",202],[2004,"Send reminders",202],[2005,"Track shipments",203]]]},
+  starter:"-- Q13: Normalization - 3NF (5 marks)\n-- Cities(city_id, city_name)                 PK = city_id\n-- Clients(client_id, client_name, city_id)   PK = client_id, FK = city_id\n-- Projects(project_id, project_name, client_id)\n--                                            PK = project_id, FK = client_id\n-- Tasks(task_id, task_name, project_id)      PK = task_id, FK = project_id\n-- Populate in dependency order from TaskRaw.\n-- Use SELECT DISTINCT where repeated facts must collapse.\n\nSELECT * FROM TaskRaw;\n",
+  hint:"Peel the chain one level at a time from the far end: city_id determines city_name, client_id determines the client and its city, project_id determines the project and its client, and task_id determines the task and its project.",
+  solution:"CREATE TABLE Cities (\n    city_id INT PRIMARY KEY,\n    city_name VARCHAR(50)\n);\n\nCREATE TABLE Clients (\n    client_id INT PRIMARY KEY,\n    client_name VARCHAR(50),\n    city_id INT,\n    FOREIGN KEY (city_id) REFERENCES Cities(city_id)\n);\n\nCREATE TABLE Projects (\n    project_id INT PRIMARY KEY,\n    project_name VARCHAR(100),\n    client_id INT,\n    FOREIGN KEY (client_id) REFERENCES Clients(client_id)\n);\n\nCREATE TABLE Tasks (\n    task_id INT PRIMARY KEY,\n    task_name VARCHAR(100),\n    project_id INT,\n    FOREIGN KEY (project_id) REFERENCES Projects(project_id)\n);\n\nINSERT INTO Cities\nSELECT DISTINCT city_id, city_name FROM TaskRaw;\n\nINSERT INTO Clients\nSELECT DISTINCT client_id, client_name, city_id FROM TaskRaw;\n\nINSERT INTO Projects\nSELECT DISTINCT project_id, project_name, client_id FROM TaskRaw;\n\nINSERT INTO Tasks\nSELECT task_id, task_name, project_id FROM TaskRaw;",
+  explanation:"All three transitive levels have been separated. Bengaluru is stored once even though two clients belong to it, and each table contains only attributes determined directly by its own key, so the decomposition is in 3NF."
+},
+{
+  id:"q14", topic:"BCNF", marks:5, type:"coding", courseFormat:true,
+  title:"Normalization - BCNF", subtitle:"Members, clubs and coaches · Advanced normalization set",
+  scenario:"A sports academy records which coach trains each member in each club in <code>MemberClubRaw</code>, where every coach is assigned to exactly one club. Normalize this table into <b>Boyce-Codd Normal Form (BCNF)</b>.",
+  fds:["(member_id, club_id) → coach_id","coach_id → club_id"],
+  violation:"Although <code>club_id</code> is a prime attribute, the determinant <code>coach_id</code> is not a superkey because one coach can train many members, so <code>coach_id → club_id</code> violates BCNF.",
+  tasks:[
+    "Create <code>CoachClub</code> and <code>MemberCoach</code> with the primary keys and foreign key shown in Expected Tables; all three ID columns are <code>VARCHAR</code> values.",
+    "Populate <code>CoachClub</code> first from <code>MemberClubRaw</code> using <code>INSERT INTO ... SELECT DISTINCT coach_id, club_id ...</code>, so each coach appears exactly once.",
+    "Populate <code>MemberCoach</code> from <code>MemberClubRaw</code> using <code>INSERT INTO ... SELECT member_id, coach_id ...</code>.",
+    "Keep the decomposition lossless: the common column <code>coach_id</code> determines <code>club_id</code>, so joining the two tables must reconstruct the original rows without extra combinations. Select from the source table instead of typing fixed rows, because your code is also checked on different data."
+  ],
+  source:{name:"MemberClubRaw", columns:["member_id","club_id","coach_id"],
+    rows:[["M101","C01","COACH01"],["M102","C01","COACH01"],["M101","C02","COACH02"],["M103","C02","COACH02"],["M102","C03","COACH03"]]},
+  targets:[
+    {name:"CoachClub", columns:["coach_id","club_id"], pk:["coach_id"],
+     rows:[["COACH01","C01"],["COACH02","C02"],["COACH03","C03"]]},
+    {name:"MemberCoach", columns:["member_id","coach_id"], pk:["member_id","coach_id"],
+     fk:"coach_id references CoachClub(coach_id)",
+     rows:[["M101","COACH01"],["M102","COACH01"],["M101","COACH02"],["M103","COACH02"],["M102","COACH03"]]}],
+  hidden:{sourceRows:[["M201","C11","COACH11"],["M202","C11","COACH11"],["M201","C12","COACH12"],["M203","C12","COACH12"],["M204","C13","COACH13"]],
+    targetRows:[[["COACH11","C11"],["COACH12","C12"],["COACH13","C13"]],[["M201","COACH11"],["M202","COACH11"],["M201","COACH12"],["M203","COACH12"],["M204","COACH13"]]]},
+  starter:"-- Q14: Normalization - BCNF (5 marks)\n-- CoachClub(coach_id, club_id)       PK = coach_id\n-- MemberCoach(member_id, coach_id)   PK = (member_id, coach_id),\n--                                    FK = coach_id\n-- All ID columns are VARCHAR values.\n-- Populate from MemberClubRaw; use SELECT DISTINCT for CoachClub.\n\nSELECT * FROM MemberClubRaw;\n",
+  hint:"Find the determinant that is not a key: coach_id determines club_id but cannot determine a member. Make coach_id the key of its own table with club_id, and keep each member paired with the coach.",
+  solution:"CREATE TABLE CoachClub (\n    coach_id VARCHAR(20) PRIMARY KEY,\n    club_id VARCHAR(20)\n);\n\nCREATE TABLE MemberCoach (\n    member_id VARCHAR(20),\n    coach_id VARCHAR(20),\n    PRIMARY KEY (member_id, coach_id),\n    FOREIGN KEY (coach_id) REFERENCES CoachClub(coach_id)\n);\n\nINSERT INTO CoachClub\nSELECT DISTINCT coach_id, club_id FROM MemberClubRaw;\n\nINSERT INTO MemberCoach\nSELECT member_id, coach_id FROM MemberClubRaw;",
+  explanation:"In CoachClub the only determinant, coach_id, is the primary key; in MemberCoach the composite key determines the whole row. Joining on coach_id restores each member's club exactly, so the decomposition is lossless and in BCNF."
+},
+{
+  id:"q15", topic:"BCNF", marks:5, type:"coding", courseFormat:true,
+  title:"Normalization - BCNF", subtitle:"Sellers, products and warehouses · Advanced normalization set",
+  scenario:"A marketplace stores seller, product and warehouse assignments in <code>SellerProductRaw</code>, where each warehouse is dedicated to exactly one product. Normalize this table into <b>Boyce-Codd Normal Form (BCNF)</b>.",
+  fds:["(seller_id, product_id) → warehouse_id","warehouse_id → product_id"],
+  violation:"Although <code>product_id</code> is a prime attribute, the determinant <code>warehouse_id</code> is not a superkey because several sellers can use the same warehouse, so <code>warehouse_id → product_id</code> violates BCNF.",
+  tasks:[
+    "Create <code>WarehouseProduct</code> and <code>SellerWarehouse</code> with the primary keys and foreign key shown in Expected Tables; all three ID columns are <code>VARCHAR</code> values.",
+    "Populate <code>WarehouseProduct</code> first from <code>SellerProductRaw</code> using <code>INSERT INTO ... SELECT DISTINCT warehouse_id, product_id ...</code>, so each warehouse appears exactly once.",
+    "Populate <code>SellerWarehouse</code> from <code>SellerProductRaw</code> using <code>INSERT INTO ... SELECT seller_id, warehouse_id ...</code>.",
+    "Keep the decomposition lossless: the common column <code>warehouse_id</code> determines <code>product_id</code>, so joining the two tables must reconstruct the original rows without extra combinations. Select from the source table instead of typing fixed rows, because your code is also checked on different data."
+  ],
+  source:{name:"SellerProductRaw", columns:["seller_id","product_id","warehouse_id"],
+    rows:[["S101","P01","W01"],["S102","P01","W01"],["S101","P02","W02"],["S103","P02","W02"],["S102","P03","W03"]]},
+  targets:[
+    {name:"WarehouseProduct", columns:["warehouse_id","product_id"], pk:["warehouse_id"],
+     rows:[["W01","P01"],["W02","P02"],["W03","P03"]]},
+    {name:"SellerWarehouse", columns:["seller_id","warehouse_id"], pk:["seller_id","warehouse_id"],
+     fk:"warehouse_id references WarehouseProduct(warehouse_id)",
+     rows:[["S101","W01"],["S102","W01"],["S101","W02"],["S103","W02"],["S102","W03"]]}],
+  hidden:{sourceRows:[["S201","P11","W11"],["S202","P11","W11"],["S201","P12","W12"],["S203","P12","W12"],["S204","P13","W13"]],
+    targetRows:[[["W11","P11"],["W12","P12"],["W13","P13"]],[["S201","W11"],["S202","W11"],["S201","W12"],["S203","W12"],["S204","W13"]]]},
+  starter:"-- Q15: Normalization - BCNF (5 marks)\n-- WarehouseProduct(warehouse_id, product_id)\n--                                      PK = warehouse_id\n-- SellerWarehouse(seller_id, warehouse_id)\n--                                      PK = (seller_id, warehouse_id),\n--                                      FK = warehouse_id\n-- All ID columns are VARCHAR values.\n-- Populate from SellerProductRaw; use SELECT DISTINCT\n-- for WarehouseProduct.\n\nSELECT * FROM SellerProductRaw;\n",
+  hint:"The problem determinant is warehouse_id: it determines product_id but not the seller. Give warehouse_id its own table with product_id, and keep each seller paired with the warehouse used.",
+  solution:"CREATE TABLE WarehouseProduct (\n    warehouse_id VARCHAR(20) PRIMARY KEY,\n    product_id VARCHAR(20)\n);\n\nCREATE TABLE SellerWarehouse (\n    seller_id VARCHAR(20),\n    warehouse_id VARCHAR(20),\n    PRIMARY KEY (seller_id, warehouse_id),\n    FOREIGN KEY (warehouse_id) REFERENCES WarehouseProduct(warehouse_id)\n);\n\nINSERT INTO WarehouseProduct\nSELECT DISTINCT warehouse_id, product_id FROM SellerProductRaw;\n\nINSERT INTO SellerWarehouse\nSELECT seller_id, warehouse_id FROM SellerProductRaw;",
+  explanation:"WarehouseProduct makes the determinant warehouse_id a primary key, and SellerWarehouse is keyed by the seller-warehouse pair. Joining on warehouse_id restores each seller's product exactly, so the decomposition is lossless and in BCNF."
 }
 ];
 var TOTAL_MARKS = QUESTIONS.reduce(function(s,q){return s+q.marks;},0);
+var TEST_MINUTES = 75;
 
 /* ---------------- Fallback SQL engine ---------------- */
 /* Comments are blanked out with spaces (newlines kept) so that
@@ -1002,8 +1204,12 @@ function loadJSON(key,fallback){
   try{var v=localStorage.getItem(key);return v?JSON.parse(v):fallback;}catch(e){return fallback;}
 }
 function saveJSON(key,val){ try{localStorage.setItem(key,JSON.stringify(val));}catch(e){} }
-var practice=loadJSON("sqlPracticeV1",{codes:{},mcq:{},attempts:{},scores:{},status:{}});
-if(!practice.accepted)practice.accepted={};
+var practice=loadJSON("sqlPracticeV1",{codes:{},mcq:{},attempts:{},scores:{},status:{},accepted:{}});
+if(!practice||typeof practice!=="object"||Array.isArray(practice))
+  practice={codes:{},mcq:{},attempts:{},scores:{},status:{},accepted:{}};
+["codes","mcq","attempts","scores","status","accepted"].forEach(function(key){
+  if(!practice[key]||typeof practice[key]!=="object"||Array.isArray(practice[key]))practice[key]={};
+});
 /* Questions solved before accepted-code snapshots existed: preserve the
    saved draft as the accepted code so it can never be lost. */
 (function backfillAccepted(){
@@ -1018,6 +1224,12 @@ if(!practice.accepted)practice.accepted={};
   if(changed)saveJSON("sqlPracticeV1",practice);
 })();
 var testRecord=loadJSON("sqlTestRecordV1",null);
+if(!testRecord||typeof testRecord!=="object"||Array.isArray(testRecord))testRecord=null;
+function testRecordIsCurrent(){
+  return !!(testRecord&&testRecord.totalMarks===TOTAL_MARKS&&testRecord.detail&&
+    testRecord.detail.results&&testRecord.detail.codes&&
+    QUESTIONS.every(function(q){return !!testRecord.detail.results[q.id];}));
+}
 function savePractice(){ saveJSON("sqlPracticeV1",practice); }
 
 var view="dashboard";
@@ -1052,6 +1264,7 @@ function topicPill(topic){
   if(topic==="1NF")cls="pill-t1";
   else if(topic==="2NF")cls="pill-t2";
   else if(topic==="3NF")cls="pill-t3";
+  else if(topic==="BCNF")cls="pill-bcnf";
   else if(topic.indexOf("Exam")===0)cls="pill-exam";
   return '<span class="pill '+cls+'">'+esc(topic)+"</span>";
 }
@@ -1061,7 +1274,9 @@ function dataTableHTML(columns,rows){
     columns.map(function(c){return "<th>"+esc(c)+"</th>";}).join("")+"</tr></thead><tbody>";
   if(!rows.length)h+='<tr><td colspan="'+columns.length+'">(0 rows)</td></tr>';
   rows.forEach(function(r){
-    h+="<tr>"+r.map(function(v){return "<td>"+esc(v===null?"NULL":v)+"</td>";}).join("")+"</tr>";
+    h+="<tr>"+r.map(function(v,i){
+      return '<td data-label="'+esc(columns[i]||"")+'">'+esc(v===null?"NULL":v)+"</td>";
+    }).join("")+"</tr>";
   });
   return h+"</tbody></table></div>";
 }
@@ -1081,28 +1296,39 @@ function renderDashboard(){
   var circ=2*Math.PI*44;
   var rows=QUESTIONS.map(function(q,i){
     var st=qStatus(q);
-    return '<tr><td><span class="qnum">'+(i+1)+'</span></td><td class="qtitle">'+esc(q.title)+
-      "<small>"+(q.type==="mcq"?"Multiple choice — select one correct option":"Write SQL and pass the test cases")+"</small></td>"+
+    var group="";
+    if(i===0)group='<tr class="qgroup"><td colspan="6"><span>Core Practice</span>'+
+      "<small>Questions 1–9 · 1NF, 2NF, 3NF and exam questions</small></td></tr>";
+    if(i===9)group='<tr class="qgroup"><td colspan="6"><span>Advanced Normalization Set</span>'+
+      "<small>Questions 10–15 · Two each from 2NF, 3NF and BCNF</small></td></tr>";
+    return group+'<tr><td><span class="qnum">'+(i+1)+'</span></td><td class="qtitle">'+esc(q.title)+
+      "<small>"+esc(q.subtitle||(q.type==="mcq"?"Multiple choice — select one correct option":"Write SQL and pass the test cases"))+"</small></td>"+
       "<td>"+topicPill(q.topic)+"</td>"+
       "<td><b>"+q.marks+"</b>"+(practice.scores[q.id]!=null?' <span class="note">('+practice.scores[q.id]+" scored)</span>":"")+"</td>"+
       "<td>"+statusPill(st)+"</td>"+
       '<td><button class="'+(st==="solved"?"btn-sm":"btn-primary btn-sm")+'" data-open-q="'+i+'">'+(st==="none"?"Solve":"Retry")+"</button></td></tr>";
   }).join("");
   var testCard='<div class="card test-card"><h2>Timed Test Mode</h2>'+
-    "<p>All 9 questions in exam format, exactly like the paper. Read the instructions, start the timer, and submit before time runs out.</p>"+
-    '<div class="test-facts"><span>9 Questions</span><span>'+TOTAL_MARKS+' Marks</span><span>45 Minutes</span></div>'+
+    "<p>All "+QUESTIONS.length+" questions in exam format, exactly like the paper. Read the instructions, start the timer, and submit before time runs out.</p>"+
+    '<div class="test-facts"><span>'+QUESTIONS.length+' Questions</span><span>'+TOTAL_MARKS+' Marks</span><span>'+TEST_MINUTES+' Minutes</span></div>'+
     '<button class="btn-green" id="start-test-btn">Start Test →</button>';
-  if(testRecord){
+  if(testRecord&&testRecordIsCurrent()){
     testCard+='<div class="best">Best score: <b>'+testRecord.best+" / "+TOTAL_MARKS+"</b><br>"+
       "Last attempt: <b>"+testRecord.lastScore+" / "+TOTAL_MARKS+"</b> · "+esc(testRecord.lastDate)+"</div>"+
       '<button class="review-link" id="review-last-btn">Review Last Test</button>';
+  }else if(testRecord){
+    var previousTotal=testRecord.totalMarks||42;
+    testCard+='<div class="best">Previous test best: <b>'+(testRecord.best!=null?testRecord.best:"—")+" / "+previousTotal+"</b><br>"+
+      "Last attempt: <b>"+(testRecord.lastScore!=null?testRecord.lastScore:"—")+" / "+previousTotal+"</b>"+
+      (testRecord.lastDate?" · "+esc(testRecord.lastDate):"")+
+      "<br>The test now contains the six advanced questions, so the next attempt will start a new "+TOTAL_MARKS+"-mark record.</div>";
   }
   testCard+="</div>";
   document.getElementById("app").innerHTML=
-    topbarHTML('<span class="meta">Normalization Practice · 1NF → 2NF → 3NF</span>')+
+    topbarHTML('<span class="meta">Normalization Practice · 1NF → BCNF</span>')+
     '<div class="wrap"><p class="eyebrow">DBMS · SQL Normalization</p>'+
     '<h1>SQL Practice Test</h1>'+
-    '<p class="sub">Open any question, write your SQL, use <b>Run</b> to check the output on the sample data, and <b>Submit</b> to verify all test cases, including the hidden one.</p>'+
+    '<p class="sub">Open any question, write your SQL, use <b>Run</b> to check the output on the sample data, and <b>Submit</b> to verify all test cases, including the hidden one. Questions 10–15 form the advanced 2NF, 3NF and BCNF set.</p>'+
     '<div class="card overview">'+
       '<div class="ring-wrap" role="img" aria-label="'+pct+' percent of questions solved">'+
         '<svg width="104" height="104" viewBox="0 0 104 104">'+
@@ -1129,7 +1355,7 @@ function renderDashboard(){
   document.getElementById("start-test-btn").addEventListener("click",renderInstructions);
   var rl=document.getElementById("review-last-btn");
   if(rl)rl.addEventListener("click",function(){
-    if(testRecord&&testRecord.detail){ test=testRecord.detail; reviewIdx=0; renderReview(); }
+    if(testRecordIsCurrent()){ test=testRecord.detail; reviewIdx=0; renderReview(); }
   });
   document.getElementById("reset-progress").addEventListener("click",function(){
     showConfirm("Reset all progress?","All saved code, scores and question status will be deleted. Your best test score will also be reset.",
@@ -1144,6 +1370,27 @@ function renderDashboard(){
 
 /* ---------------- Statement panel ---------------- */
 function statementHTML(q){
+  if(q.courseFormat){
+    var ch='<div class="statement"><p>'+q.scenario+"</p>"+
+      "<h3>Sample Data: "+esc(q.source.name)+"</h3>"+
+      '<div class="schema-line">'+esc(q.source.name)+"("+q.source.columns.join(", ")+")</div>"+
+      dataTableHTML(q.source.columns,q.source.rows)+
+      "<h3>Identified Functional Dependencies</h3>"+
+      '<div class="fd-box"><ul>'+
+      q.fds.map(function(fd){return "<li><code>"+esc(fd)+"</code></li>";}).join("")+
+      "</ul></div>"+
+      '<div class="violation"><p>'+q.violation+"</p></div>"+
+      "<h3>Your Task</h3><ol class=\"task-list\">"+
+      q.tasks.map(function(task){return "<li>"+task+"</li>";}).join("")+
+      "</ol><h3>Expected Tables</h3><ul class=\"target-list\">";
+    q.targets.forEach(function(t){
+      ch+="<li><code>"+esc(t.name)+"("+t.columns.join(", ")+")</code> — Primary Key: <code>("+
+        t.pk.join(", ")+")</code>"+
+        (t.fk?"; Foreign Key: "+esc(t.fk):"")+
+        ", "+t.rows.length+" rows expected</li>";
+    });
+    return ch+"</ul></div>";
+  }
   var h='<div class="statement">'+q.why;
   if(q.type==="coding"){
     h+="<h3>Source Table (already created)</h3>"+
@@ -1503,14 +1750,16 @@ function renderInstructions(){
     '<h1 style="font-size:27px">Test Instructions</h1>'+
     '<p class="sub" style="margin-bottom:8px">Please read the following instructions carefully before starting the test.</p>'+
     '<ul class="instr-list">'+
-    "<li>The test contains <b>"+QUESTIONS.length+" questions</b> — 8 SQL coding questions and 1 multiple-choice question. Total marks: <b>"+TOTAL_MARKS+"</b>.</li>"+
-    "<li>The time limit is <b>45 minutes</b>. When the timer reaches zero, the test will be submitted automatically.</li>"+
+    "<li>The test contains <b>"+QUESTIONS.length+" questions</b> — "+
+      QUESTIONS.filter(function(q){return q.type==="coding";}).length+
+      " SQL coding questions and 1 multiple-choice question. Total marks: <b>"+TOTAL_MARKS+"</b>.</li>"+
+    "<li>The time limit is <b>"+TEST_MINUTES+" minutes</b>. When the timer reaches zero, the test will be submitted automatically.</li>"+
     "<li>For every coding question, use <b>Run</b> to check your output on the sample data. On <b>Submit</b>, all test cases — including the hidden test case — are checked and your output is matched with the expected output.</li>"+
     "<li>If your SQL has an error, pressing <b>Run</b> shows the exact error message, the statement that failed, what it means and how to fix it. Read the error carefully before changing your code.</li>"+
     "<li>Your code autosaves as you type. Code that passes all test cases is saved permanently with the date and time, and stays available in the Review section after the test.</li>"+
     "<li>Marks are awarded in proportion to the test cases passed. Partial credit is available.</li>"+
     "<li><b>Hints and solutions are not available during the test.</b> Solutions can be viewed in the Review section after the test ends.</li>"+
-    "<li>Use the question palette (1–9) to move to any question. Your code is saved automatically when you switch questions.</li>"+
+    "<li>Use the question palette (1–"+QUESTIONS.length+") to move to any question. Your code is saved automatically when you switch questions.</li>"+
     "<li>When you press <b>Finish Test</b>, every attempted question is checked automatically, whether or not you pressed Submit.</li>"+
     "</ul>"+
     '<div class="nav-row"><button id="instr-back">← Back</button><div class="spacer"></div>'+
@@ -1522,7 +1771,7 @@ function renderInstructions(){
 }
 function startTest(){
   test={codes:{},mcq:{},results:{},idx:0,
-    startedAt:Date.now(),endTime:Date.now()+45*60*1000,finished:false,duration:0};
+    startedAt:Date.now(),endTime:Date.now()+TEST_MINUTES*60*1000,finished:false,duration:0};
   QUESTIONS.forEach(function(q){ if(q.type==="coding")test.codes[q.id]=q.starter; });
   lastRun=null; errorLine=null; activeTab="tests"; showHint=false; showSolution=false;
   renderTestQuestion();
@@ -1559,7 +1808,7 @@ function renderTestQuestion(){
     (test.idx<QUESTIONS.length-1?'<button id="next-q">Next Question →</button>':"")+"</div>";
   document.getElementById("app").innerHTML=
     topbarHTML('<span class="meta">Test in Progress · Question '+(test.idx+1)+" of "+QUESTIONS.length+"</span>"+
-      '<span class="timer-chip" id="test-timer">Time Left&nbsp; 45:00</span>'+
+      '<span class="timer-chip" id="test-timer">Time Left&nbsp; '+fmtTime(TEST_MINUTES*60)+"</span>"+
       '<button class="btn-green btn-sm" id="finish-btn">Finish Test</button>')+
     '<div class="practice-wrap">'+paletteHTML()+'<div class="split">'+
       '<div class="panel"><div class="panel-head"><span class="ptitle">Q'+(test.idx+1)+". "+esc(q.title)+"</span>"+
@@ -1652,7 +1901,7 @@ function confirmFinish(){
 function finishTest(auto){
   if(!test||test.finished)return;
   test.finished=true;
-  test.duration=Math.min(45*60,Math.round((Date.now()-test.startedAt)/1000));
+  test.duration=Math.min(TEST_MINUTES*60,Math.round((Date.now()-test.startedAt)/1000));
   QUESTIONS.forEach(function(q){
     if(test.results[q.id])return;
     if(!testAttempted(q)){
@@ -1669,8 +1918,8 @@ function finishTest(auto){
   var dateStr=now.toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"})+
     ", "+now.toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit"});
   testRecord={
-    best:testRecord?Math.max(testRecord.best,total):total,
-    lastScore:total,lastDate:dateStr,
+    best:testRecordIsCurrent()?Math.max(testRecord.best,total):total,
+    lastScore:total,lastDate:dateStr,totalMarks:TOTAL_MARKS,
     detail:{codes:test.codes,mcq:test.mcq,results:test.results,idx:0,
       startedAt:test.startedAt,endTime:test.endTime,finished:true,
       duration:test.duration,totalScore:total,autoSubmitted:!!auto}
@@ -1686,7 +1935,7 @@ function renderResult(){
     var r=test.results[q.id]; return r&&r.total>0&&r.passed===r.total;
   }).length;
   var rows=QUESTIONS.map(function(q,i){
-    var r=test.results[q.id];
+    var r=test.results[q.id]||{cases:[],passed:0,total:0,score:0,error:null,output:[],unattempted:true};
     var st=r.unattempted?'<span class="pill pill-none">Not Attempted</span>':
       r.passed===r.total&&r.total>0?'<span class="pill pill-solved">✓ Correct</span>':
       r.score>0?'<span class="pill pill-attempted">Partially Correct</span>':
@@ -1707,9 +1956,9 @@ function renderResult(){
      pct>=70?"Very good. A little more practice and full marks are within reach.":
      pct>=45?"A fair attempt. Review your mistakes below and correct them.":
      "Do not worry. Study every solution in the Review section, then take the test again.")+"</p>"+
-    '<p class="note">Time taken: '+fmtTime(test.duration)+" / 45:00"+
+    '<p class="note">Time taken: '+fmtTime(test.duration)+" / "+fmtTime(TEST_MINUTES*60)+
     (test.autoSubmitted?" · Auto-submitted when the timer ended":"")+
-    (testRecord?" · Best score: "+testRecord.best+" / "+TOTAL_MARKS:"")+"</p></div>"+
+    (testRecordIsCurrent()?" · Best score: "+testRecord.best+" / "+TOTAL_MARKS:"")+"</p></div>"+
     '<div class="card" style="margin-top:22px;padding:10px 16px">'+
     '<table class="result-table"><thead><tr><th>#</th><th>Question</th><th>Test Cases</th><th>Marks</th><th>Status</th><th></th></tr></thead>'+
     "<tbody>"+rows+"</tbody></table></div>"+
@@ -1733,8 +1982,8 @@ function renderReview(){
     return '<button class="'+cls+'" data-rev-pal="'+i+'" aria-label="Review question '+(i+1)+'">'+(i+1)+"</button>";
   }).join("");
   var codeBlock=q.type==="coding"
-    ?'<h3>Your Code</h3><div class="solution-box" style="margin-top:0;background:#f8faff;border-color:var(--line-soft)"><pre>'+esc(test.codes[q.id]||"(nothing was written)")+"</pre></div>"
-    :'<h3>Your Answer</h3>'+mcqOptionsHTML(q,test.mcq[q.id]!=null?test.mcq[q.id]:null,true,r);
+    ?'<h3>Your Code</h3><div class="solution-box" style="margin-top:0;background:#f8faff;border-color:var(--line-soft)"><pre>'+esc((test.codes&&test.codes[q.id])||"(nothing was written)")+"</pre></div>"
+    :'<h3>Your Answer</h3>'+mcqOptionsHTML(q,test.mcq&&test.mcq[q.id]!=null?test.mcq[q.id]:null,true,r);
   document.getElementById("app").innerHTML=
     topbarHTML('<button class="btn-sm btn-dark" id="review-back">← Back to Result</button>'+
       '<span class="meta">Review · Score '+test.totalScore+" / "+TOTAL_MARKS+"</span>")+
