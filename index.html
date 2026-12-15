@@ -237,9 +237,31 @@
   .verdict.ok{background:var(--green-bg);color:#0e6b31;border:1px solid var(--green-line)}
   .verdict.bad{background:var(--red-bg);color:#991b1b;border:1px solid var(--red-line)}
   .verdict.part{background:var(--amber-bg);color:#92400e;border:1px solid var(--amber-line)}
-  .error-box{background:var(--red-bg);border:1px solid var(--red-line);color:#7f1d1d;border-radius:12px;
-    padding:13px 16px;font-family:"JetBrains Mono",Consolas,monospace;font-size:13px;
-    white-space:pre-wrap;word-break:break-word;margin-bottom:14px}
+  .sql-error{background:#fff5f4;border:1.5px solid var(--red-line);border-radius:14px;
+    padding:18px 20px;margin-bottom:16px;scroll-margin-top:84px}
+  .sql-error-head{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+  .sql-error-head .err-icon{width:27px;height:27px;border-radius:50%;background:var(--red);color:#fff;
+    display:inline-flex;align-items:center;justify-content:center;font-weight:850;font-size:16px;flex:none}
+  .sql-error-head h4{margin:0;font-size:17px;color:#991b1b;letter-spacing:-.2px}
+  .sql-error .err-label{font-size:13px;font-weight:750;color:#991b1b;margin:14px 0 6px}
+  .sql-error .err-label:first-of-type{margin-top:0}
+  .sql-error pre{margin:0;border-radius:10px;padding:12px 14px;white-space:pre-wrap;word-break:break-word;
+    font-size:13.5px;line-height:1.6}
+  .sql-error pre.err-raw{background:#fff;border:1px solid var(--red-line);color:#991b1b;font-weight:650}
+  .sql-error pre.err-stmt{background:var(--editor);color:#dbe7ff}
+  .sql-error p{margin:0;color:#5b2320;font-size:14.5px}
+  .sql-error p.err-partial{background:#fff;border:1px dashed var(--red-line);border-radius:10px;
+    padding:10px 14px;margin-top:14px}
+  .save-indicator{color:#8fa3c8;font-size:13px;font-weight:650;white-space:nowrap}
+  .save-indicator.saved{color:#4ade80}
+  .accepted-banner{background:var(--green-bg);border-bottom:1px solid var(--green-line);color:#0e6b31;
+    padding:10px 16px;font-size:14px;font-weight:650;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+  .accepted-banner .spacer{flex:1}
+  .accepted-banner button{background:#fff;border-color:var(--green-line);color:#0e6b31}
+  .accepted-banner button:hover{background:#f2f9f4;border-color:var(--green)}
+  .tab-badge{background:var(--red);color:#fff;border-radius:999px;font-size:11px;font-weight:800;
+    padding:1px 7px;margin-left:7px;vertical-align:1px}
+  .gutter .err-line{color:#fff;background:var(--red);border-radius:4px;padding:0 4px;font-weight:700}
   .empty-note{color:var(--muted);padding:10px 0}
   .output-title{font-weight:800;margin:16px 0 2px}
   .output-title:first-child{margin-top:0}
@@ -476,29 +498,56 @@ var QUESTIONS = [
 var TOTAL_MARKS = QUESTIONS.reduce(function(s,q){return s+q.marks;},0);
 
 /* ---------------- Fallback SQL engine ---------------- */
+/* Comments are blanked out with spaces (newlines kept) so that
+   character positions and line numbers still match the original code. */
 function stripComments(sql){
-  var out="",i=0,inStr=false;
+  var out="",i=0,inStr=false,inDq=false;
   while(i<sql.length){
     var c=sql[i];
     if(inStr){ out+=c; if(c==="'"){ if(sql[i+1]==="'"){out+="'";i+=2;continue;} inStr=false; } i++; continue; }
+    if(inDq){ out+=c; if(c==='"'){ if(sql[i+1]==='"'){out+='"';i+=2;continue;} inDq=false; } i++; continue; }
     if(c==="'"){inStr=true;out+=c;i++;continue;}
-    if(c==="-"&&sql[i+1]==="-"){ while(i<sql.length&&sql[i]!=="\n")i++; continue; }
-    if(c==="/"&&sql[i+1]==="*"){ i+=2; while(i<sql.length&&!(sql[i]==="*"&&sql[i+1]==="/"))i++; i+=2; continue; }
+    if(c==='"'){inDq=true;out+=c;i++;continue;}
+    if(c==="-"&&sql[i+1]==="-"){
+      while(i<sql.length&&sql[i]!=="\n"){out+=" ";i++;}
+      continue;
+    }
+    if(c==="/"&&sql[i+1]==="*"){
+      out+="  ";i+=2;
+      while(i<sql.length&&!(sql[i]==="*"&&sql[i+1]==="/")){out+=(sql[i]==="\n"?"\n":" ");i++;}
+      if(i<sql.length){out+="  ";i+=2;}
+      continue;
+    }
     out+=c;i++;
   }
   return out;
 }
-function splitStatements(sql){
-  var clean=stripComments(sql),parts=[],cur="",inStr=false;
+/* Split into statements, remembering the line each statement starts on
+   in the student's original code (for error reporting). */
+function splitStatementsWithPos(sql){
+  var clean=stripComments(sql),parts=[],cur="",curStart=0,inStr=false,inDq=false;
+  function flush(){
+    var text=cur.trim();
+    if(!text)return;
+    var lead=cur.length-cur.replace(/^\s+/,"").length;
+    var upto=clean.slice(0,curStart+lead);
+    var line=upto.split("\n").length;
+    parts.push({text:text,line:line});
+  }
   for(var i=0;i<clean.length;i++){
     var c=clean[i];
     if(inStr){cur+=c; if(c==="'"){ if(clean[i+1]==="'"){cur+="'";i++;} else inStr=false; } continue;}
+    if(inDq){cur+=c; if(c==='"'){ if(clean[i+1]==='"'){cur+='"';i++;} else inDq=false; } continue;}
     if(c==="'"){inStr=true;cur+=c;continue;}
-    if(c===";"){ if(cur.trim())parts.push(cur.trim()); cur=""; continue; }
+    if(c==='"'){inDq=true;cur+=c;continue;}
+    if(c===";"){ flush(); cur=""; curStart=i+1; continue; }
     cur+=c;
   }
-  if(cur.trim())parts.push(cur.trim());
+  flush();
   return parts;
+}
+function splitStatements(sql){
+  return splitStatementsWithPos(sql).map(function(s){return s.text;});
 }
 function splitTop(s){
   var parts=[],cur="",depth=0,inStr=false;
@@ -608,14 +657,23 @@ FallbackDB.prototype.execOne=function(stmt){
       var depth=0,end=-1;
       for(var i=0;i<rest.length;i++){ if(rest[i]==="(")depth++; if(rest[i]===")"){depth--; if(depth===0){end=i;break;}} }
       var inside=rest.slice(1,end), after=rest.slice(end+1).trim();
+      var pkSet=false;
       splitTop(inside).forEach(function(def){
         var d=def.trim();
+        if(!d)throw new Error('near ")": syntax error');
         var pkm=d.match(/^primary\s+key\s*\(([^)]*)\)/i);
-        if(pkm){pk=splitTop(pkm[1]).map(function(s){return s.replace(/"/g,"").trim();});return;}
+        if(pkm){
+          if(pkSet)throw new Error('table "'+name+'" has more than one primary key');
+          pkSet=true;
+          pk=splitTop(pkm[1]).map(function(s){return s.replace(/"/g,"").trim();});return;
+        }
         if(/^(foreign\s+key|constraint|unique|check)\b/i.test(d))return;
         var col=d.split(/\s+/)[0].replace(/"/g,"");
         columns.push(col);
-        if(/primary\s+key/i.test(d))pk=[col];
+        if(/primary\s+key/i.test(d)){
+          if(pkSet)throw new Error('table "'+name+'" has more than one primary key');
+          pkSet=true; pk=[col];
+        }
       });
       var asm=after.match(/^as\s+(select[\s\S]+)$/i);
       if(asm)asSelect=asm[1];
@@ -639,6 +697,7 @@ FallbackDB.prototype.execOne=function(stmt){
     var cols=m[2]?splitTop(m[2]).map(function(s){return s.replace(/"/g,"").trim();}):t.columns.slice();
     var rows;
     if(/^values$/i.test(m[3])){
+      if(/,\s*$/.test(m[4]))throw new Error("incomplete input");
       rows=[];var s=m[4],depth=0,cur="",inStr=false;
       for(var j=0;j<s.length;j++){
         var c=s[j];
@@ -674,14 +733,18 @@ FallbackDB.prototype.execOne=function(stmt){
   throw new Error("Unsupported statement or syntax error: "+stmt.slice(0,60));
 };
 FallbackDB.prototype.exec=function(sql){
-  var results=[],stmts=splitStatements(sql);
-  try{
-    for(var i=0;i<stmts.length;i++){
-      var r=this.execOne(stmts[i]);
+  var results=[],stmts=splitStatementsWithPos(sql);
+  for(var i=0;i<stmts.length;i++){
+    try{
+      var r=this.execOne(stmts[i].text);
       if(r)results.push(r);
+    }catch(e){
+      return {results:results,error:{message:e.message,
+        statementIndex:i+1,statementCount:stmts.length,succeeded:i,
+        statement:stmts[i].text,line:stmts[i].line}};
     }
-    return {results:results,error:null};
-  }catch(e){ return {results:results,error:e.message}; }
+  }
+  return {results:results,error:null};
 };
 
 /* ---------------- sql.js adapter ---------------- */
@@ -706,10 +769,20 @@ function SqlJsDB(){
   this.db=new SQLJS.Database();
 }
 SqlJsDB.prototype.exec=function(sql){
-  try{
-    var res=this.db.exec(sql);
-    return {results:res.map(function(r){return {columns:r.columns,rows:r.values};}),error:null};
-  }catch(e){ return {results:[],error:e.message}; }
+  /* Run statement by statement so a failure can be pinpointed:
+     which statement failed, and how many ran successfully before it. */
+  var results=[],stmts=splitStatementsWithPos(sql);
+  for(var i=0;i<stmts.length;i++){
+    try{
+      var res=this.db.exec(stmts[i].text);
+      res.forEach(function(r){results.push({columns:r.columns,rows:r.values});});
+    }catch(e){
+      return {results:results,error:{message:e.message,
+        statementIndex:i+1,statementCount:stmts.length,succeeded:i,
+        statement:stmts[i].text,line:stmts[i].line}};
+    }
+  }
+  return {results:results,error:null};
 };
 SqlJsDB.prototype.getTable=function(name){
   if(!/^\w+$/.test(name))return null;
@@ -743,7 +816,7 @@ function setupDB(q,sourceRows){
       sourceRows.map(function(r){return "("+r.map(sqlLiteral).join(", ")+")";}).join(", ")+";";
   }
   var r=db.exec(setup);
-  if(r.error)throw new Error("setup error: "+r.error);
+  if(r.error)throw new Error("setup error: "+r.error.message);
   return db;
 }
 
@@ -765,14 +838,88 @@ function diffRows(expected,actual){
   });
   return {missing:missing,extra:extra};
 }
-function friendlyError(msg){
-  var hint="";
-  if(/no such table/i.test(msg))hint=" — this table does not exist yet. Check the CREATE TABLE name; the spelling must match exactly.";
-  else if(/already exists/i.test(msg))hint=" — the table already exists. Every run starts with a fresh database, so do not create the source table again.";
-  else if(/UNIQUE constraint/i.test(msg))hint=" — a Primary Key value is duplicated. Did you use DISTINCT?";
-  else if(/no such column/i.test(msg))hint=" — the column name is incorrect. Use the exact column names given in the question.";
-  else if(/syntax/i.test(msg))hint=" — check the syntax: commas, brackets and semicolons (;) must be in the correct places.";
-  return msg+hint;
+/* Plain-English explanation for each common SQL error. The raw engine
+   message is always shown verbatim above this — learning to read that
+   message is the point; this only translates it. */
+function explainError(msg){
+  var m;
+  if(/incomplete input/i.test(msg))return {
+    meaning:"Your SQL statement is unfinished. The database reached the end of your code while it was still expecting something more, so this statement did not run at all.",
+    fix:"The most common cause is a trailing comma after the last row of a VALUES list. A comma promises one more row, so the database keeps waiting for it. Remove that last comma and end the statement with a semicolon: (103, 'Priya', 'Java'); — not (103, 'Priya', 'Java'),  Also check for an unclosed bracket ( or an unclosed quote '."};
+  if(/more than one primary key/i.test(msg))return {
+    meaning:"You declared PRIMARY KEY more than once in the same table. A table can have only one primary key, even when that key is made of several columns.",
+    fix:"Remove PRIMARY KEY from the individual columns and write it once, on its own line at the end of the CREATE TABLE: PRIMARY KEY (student_id, course). Two columns together still count as one primary key."};
+  if(m=msg.match(/near\s+"([^"]*)":\s*syntax error/i))return {
+    meaning:"The database could not understand your SQL when it reached \""+m[1]+"\" — that word or symbol is not allowed at that position, so the statement stopped there.",
+    fix:"Look at the code just before \""+m[1]+"\": usually a comma, bracket or semicolon is extra or missing there. If \""+m[1]+"\" is \";\" or \")\", there is often a trailing comma right before it — remove that comma."};
+  if(m=msg.match(/no such table:?\s*"?(\w+)"?/i))return {
+    meaning:"You used a table named \""+m[1]+"\", but no table with that name exists in the database.",
+    fix:"Check the spelling of \""+m[1]+"\" against the question — table names must match exactly. Also make sure your CREATE TABLE for it actually ran before this statement; if the CREATE TABLE itself failed, this table was never created."};
+  if(m=msg.match(/no such column:?\s*"?([\w.]+)"?/i))return {
+    meaning:"You used a column named \""+m[1]+"\", but that column does not exist in the table you are selecting from.",
+    fix:"Compare the spelling with the column names given in the question — for example, course is not the same as courses. The name must match exactly."};
+  if(m=msg.match(/has no column named\s*"?(\w+)"?/i))return {
+    meaning:"You tried to insert into a column named \""+m[1]+"\", but the table does not have a column with that name.",
+    fix:"Check the column list in your INSERT against the columns you created in CREATE TABLE and the names given in the question. Every name must match exactly."};
+  if(m=msg.match(/table\s+"?(\w+)"?\s+already exists/i))return {
+    meaning:"You tried to create the table \""+m[1]+"\", but a table with that name already exists.",
+    fix:"Every Run and Submit starts with a fresh database, and the source table is already created for you — do not create it again. Also check that you have not written the same CREATE TABLE twice."};
+  if(/UNIQUE constraint failed/i.test(msg))return {
+    meaning:"You tried to insert a row whose Primary Key value already exists in the table. Primary Key values must be unique, so the database rejected the row.",
+    fix:"Look for a duplicated row or a repeated key value in your INSERT. If you are copying data with INSERT INTO ... SELECT, add DISTINCT so each key is inserted only once: INSERT INTO Products SELECT DISTINCT product_id, product_name FROM OrderRaw;"};
+  if(/NOT NULL constraint failed/i.test(msg))return {
+    meaning:"You tried to insert NULL (no value) into a column that is declared NOT NULL, so the row was rejected.",
+    fix:"Give that column a value in every row, or check that your INSERT column list lines up with the values in the same order."};
+  if(/FOREIGN KEY constraint failed/i.test(msg))return {
+    meaning:"A foreign key value you inserted does not exist in the parent table it refers to, so the database rejected the row.",
+    fix:"Insert the parent table's rows first (for example Members and Books before Issues), and check that every foreign key value matches a primary key value in the parent table."};
+  if(/datatype mismatch/i.test(msg))return {
+    meaning:"A value has the wrong data type for its column — for example, text was inserted where a number was expected.",
+    fix:"Check the values in this statement: numbers are written without quotes (101), and text or dates are written inside single quotes ('Adarsh', '2026-12-01')."};
+  if(/columns but \d+ values were supplied/i.test(msg)||/\d+ values for \d+ columns/i.test(msg)||
+     /all VALUES must have the same number of terms/i.test(msg))return {
+    meaning:"The number of values in a row does not match the number of columns in the table. Every row must supply exactly one value for each column.",
+    fix:"Count the columns in the table, then count the values inside each pair of brackets in your VALUES list. Also check for a missing comma between two values, which makes them count as one."};
+  if(/syntax error/i.test(msg))return {
+    meaning:"The database could not understand this statement — something in the SQL grammar is wrong, so nothing in this statement ran.",
+    fix:"Read the statement shown above slowly and check the basics: commas between columns and rows, matching brackets ( ), single quotes around text, and a semicolon ; at the end."};
+  return {
+    meaning:"The database rejected this statement. The exact reason is in the error message above — read it word by word; it usually names the table, column or symbol that caused the problem.",
+    fix:"Check the highlighted statement in your editor against the question: exact table and column names, commas, brackets, quotes and the final semicolon."};
+}
+/* Older saved results stored the error as a plain string; normalise both. */
+function normalizeError(err){
+  if(!err)return null;
+  if(typeof err==="string")return {message:err};
+  return err;
+}
+function errorPanelHTML(err){
+  err=normalizeError(err);
+  if(!err)return "";
+  var ex=explainError(err.message);
+  var h='<div class="sql-error" role="alert">'+
+    '<div class="sql-error-head"><span class="err-icon" aria-hidden="true">!</span>'+
+    "<h4>SQL Error — your code did not run completely</h4></div>"+
+    '<p class="err-label">The database said:</p>'+
+    '<pre class="err-raw">'+esc(err.message)+"</pre>";
+  if(err.statement){
+    h+='<p class="err-label">Statement '+err.statementIndex+" of "+err.statementCount+" failed"+
+      (err.line?" (starting at line "+err.line+" of your code — highlighted in the editor)":"")+":</p>"+
+      '<pre class="err-stmt">'+esc(err.statement.length>600?err.statement.slice(0,600)+" …":err.statement)+"</pre>";
+  }
+  if(err.statementCount>1){
+    if(err.succeeded>0){
+      h+='<p class="err-partial">The '+err.succeeded+" statement(s) before this one ran successfully, "+
+        "so any tables they created do exist — but this statement and everything after it did not run. "+
+        "That is why a table can exist yet contain 0 rows.</p>";
+    }else{
+      h+='<p class="err-partial">This is the first statement, so nothing after it ran either. '+
+        "Fix this error first, then run again.</p>";
+    }
+  }
+  h+='<p class="err-label">What this means</p><p>'+esc(ex.meaning)+"</p>"+
+     '<p class="err-label">How to fix it</p><p>'+esc(ex.fix)+"</p></div>";
+  return h;
 }
 function evaluate(q,code,includeHidden){
   var cases=[],output=[],error=null;
@@ -811,7 +958,7 @@ function evaluate(q,code,includeHidden){
       var hdb=setupDB(q,q.hidden.sourceRows);
       var hrun=hdb.exec(code);
       var hPass=!hrun.error,hDetail="";
-      if(hrun.error){hDetail="Your code produced an error on the hidden data: "+hrun.error;}
+      if(hrun.error){hDetail="Your code produced an error on the hidden data: "+hrun.error.message;}
       else{
         for(var i=0;i<q.targets.length;i++){
           var ht=hdb.getTable(q.targets[i].name);
@@ -856,6 +1003,20 @@ function loadJSON(key,fallback){
 }
 function saveJSON(key,val){ try{localStorage.setItem(key,JSON.stringify(val));}catch(e){} }
 var practice=loadJSON("sqlPracticeV1",{codes:{},mcq:{},attempts:{},scores:{},status:{}});
+if(!practice.accepted)practice.accepted={};
+/* Questions solved before accepted-code snapshots existed: preserve the
+   saved draft as the accepted code so it can never be lost. */
+(function backfillAccepted(){
+  var changed=false;
+  QUESTIONS.forEach(function(q){
+    if(q.type==="coding"&&practice.status[q.id]==="solved"&&
+       practice.codes[q.id]!=null&&!practice.accepted[q.id]){
+      practice.accepted[q.id]={code:practice.codes[q.id],at:null};
+      changed=true;
+    }
+  });
+  if(changed)saveJSON("sqlPracticeV1",practice);
+})();
 var testRecord=loadJSON("sqlTestRecordV1",null);
 function savePractice(){ saveJSON("sqlPracticeV1",practice); }
 
@@ -863,6 +1024,7 @@ var view="dashboard";
 var currentQ=0;
 var practiceTimerStart=Date.now(), practiceTimerInt=null;
 var lastRun=null;
+var errorLine=null;
 var activeTab="tests";
 var showHint=false, showSolution=false;
 var test=null;
@@ -972,7 +1134,7 @@ function renderDashboard(){
   document.getElementById("reset-progress").addEventListener("click",function(){
     showConfirm("Reset all progress?","All saved code, scores and question status will be deleted. Your best test score will also be reset.",
       "Yes, reset everything",function(){
-        practice={codes:{},mcq:{},attempts:{},scores:{},status:{}}; savePractice();
+        practice={codes:{},mcq:{},attempts:{},scores:{},status:{},accepted:{}}; savePractice();
         testRecord=null; try{localStorage.removeItem("sqlTestRecordV1");}catch(e){}
         renderDashboard();
       });
@@ -1019,14 +1181,19 @@ function mcqOptionsHTML(q,selected,locked,result){
 
 /* ---------------- Test-case / output panel ---------------- */
 function casesHTML(result,mode){
-  if(!result)return '<p class="empty-note">Nothing has been run yet. Write your code and press <b>Run</b> to see the output on the sample data. Press <b>Submit</b> to check all test cases, including the hidden one.</p>';
+  if(!result)return '<p class="empty-note">Nothing has been run yet. Write your code and press <b>Run</b> to see the output on the sample data — if your SQL has an error, the exact error message will be shown here. Press <b>Submit</b> to check all test cases, including the hidden one.</p>';
   var h="";
-  if(result.error)h+='<div class="error-box">Error: '+esc(friendlyError(result.error))+"</div>";
+  if(result.error)h+=errorPanelHTML(result.error);
   var all=result.passed===result.total;
   if(mode==="submit"){
     h+='<div class="verdict '+(all?"ok":result.passed>0?"part":"bad")+'"><span>'+
-      (all?"✓ Accepted — all test cases passed.":result.passed>0?"Partially Correct — some test cases failed.":"✗ Wrong Answer — the test cases failed.")+
+      (all?"✓ Accepted — all test cases passed.":
+       result.error?"✗ SQL Error — fix the error above and submit again.":
+       result.passed>0?"Partially Correct — some test cases failed.":"✗ Wrong Answer — the test cases failed.")+
       '</span><span class="v-score">'+result.passed+" / "+result.total+" test cases · Score: "+result.score+" marks</span></div>";
+  }else if(result.error){
+    h+='<div class="verdict bad"><span>✗ Run stopped because of the SQL error above. Fix it and press Run again.</span>'+
+      '<span class="v-score">Visible test cases so far: '+result.passed+" / "+result.total+"</span></div>";
   }else{
     h+='<div class="verdict '+(all?"ok":"part")+'"><span>Run completed — visible test cases: '+
       result.passed+" / "+result.total+' passed.</span><span class="v-score">The hidden test case is checked only on Submit.</span></div>';
@@ -1049,10 +1216,10 @@ function casesHTML(result,mode){
   });
   return h;
 }
-function outputHTML(result){
-  if(!result)return '<p class="empty-note">After you run your code, the query output and the tables you created will appear here.</p>';
+function outputHTML(result,hideError){
+  if(!result)return '<p class="empty-note">After you run your code, the query output and the tables you created will appear here. If your SQL has an error, the exact error message will be shown here too.</p>';
   var h="";
-  if(result.error)h+='<div class="error-box">Error: '+esc(friendlyError(result.error))+"</div>";
+  if(result.error&&!hideError)h+=errorPanelHTML(result.error);
   if(!result.output.length&&!result.error)
     h+='<p class="empty-note">The code ran successfully, but no output table was produced. Run a SELECT statement or create the target table.</p>';
   result.output.forEach(function(o){
@@ -1073,12 +1240,16 @@ function editorPanelHTML(q,code,opts){
       (activeTab==="tests"?casesHTML(lastRun?lastRun.result:null,lastRun?lastRun.mode:null):outputHTML(lastRun?lastRun.result:null))+
       "</div></div></div>";
   }
+  var hasError=!!(lastRun&&lastRun.result&&lastRun.result.error);
   return '<div class="panel"><div class="editor-head">'+
     '<span class="win-dots" aria-hidden="true"><i></i><i></i><i></i></span>'+
     '<select class="lang-select" aria-label="Language"><option selected>SQL</option></select>'+
     '<span class="engine-note">MySQL-style syntax · SQLite engine</span>'+
+    '<span class="save-indicator'+(opts.savedLabel?" saved":"")+'" id="save-indicator" aria-live="polite">'+
+    esc(opts.savedLabel||"Autosaves as you type")+"</span>"+
     '<div class="spacer"></div>'+
     '<button class="btn-sm" id="reset-code-btn">↺ Reset Code</button></div>'+
+    (opts.banner||"")+
     '<div class="editor-box"><div class="gutter" id="gutter">1</div>'+
     '<textarea class="code" id="code-editor" spellcheck="false" aria-label="SQL code editor">'+esc(code)+"</textarea></div>"+
     '<div class="action-bar"><span class="kbd-note"><kbd>Ctrl</kbd> + <kbd>Enter</kbd> to Run</span><div class="spacer"></div>'+
@@ -1086,7 +1257,8 @@ function editorPanelHTML(q,code,opts){
     '<button class="btn-green" id="submit-btn">Submit</button></div>'+
     '<div class="tabs">'+
     '<button class="tab-btn'+(activeTab==="tests"?" active":"")+'" data-tab="tests">Test Cases</button>'+
-    '<button class="tab-btn'+(activeTab==="output"?" active":"")+'" data-tab="output">Output</button></div>'+
+    '<button class="tab-btn'+(activeTab==="output"?" active":"")+'" data-tab="output">Output'+
+    (hasError?'<span class="tab-badge">Error</span>':"")+"</button></div>"+
     '<div class="tab-panel" id="tab-content">'+
     (activeTab==="tests"?casesHTML(lastRun?lastRun.result:null,lastRun?lastRun.mode:null)
                         :outputHTML(lastRun?lastRun.result:null))+
@@ -1094,15 +1266,32 @@ function editorPanelHTML(q,code,opts){
 }
 function wireEditor(q,getCode,setCode,onRun,onSubmit){
   var ed=document.getElementById("code-editor");
+  var saveTimer=null;
+  function markSaving(){
+    var ind=document.getElementById("save-indicator");
+    if(!ind)return;
+    ind.textContent="Saving…";
+    ind.classList.remove("saved");
+    if(saveTimer)clearTimeout(saveTimer);
+    saveTimer=setTimeout(function(){
+      var el=document.getElementById("save-indicator");
+      if(el){el.textContent="Saved ✓";el.classList.add("saved");}
+    },450);
+  }
   if(ed){
     var gutter=document.getElementById("gutter");
     function syncGutter(){
       var n=ed.value.split("\n").length,lines=[];
-      for(var i=1;i<=n;i++)lines.push(i);
-      gutter.textContent=lines.join("\n");
+      for(var i=1;i<=n;i++)
+        lines.push(i===errorLine?'<span class="err-line">'+i+"</span>":String(i));
+      gutter.innerHTML=lines.join("\n");
       gutter.scrollTop=ed.scrollTop;
     }
-    ed.addEventListener("input",function(){ setCode(ed.value); syncGutter(); });
+    ed.addEventListener("input",function(){
+      setCode(ed.value);
+      if(errorLine!=null)errorLine=null;
+      syncGutter(); markSaving();
+    });
     ed.addEventListener("scroll",function(){ gutter.scrollTop=ed.scrollTop; });
     ed.addEventListener("keydown",function(e){
       if(e.key==="Tab"){
@@ -1110,7 +1299,7 @@ function wireEditor(q,getCode,setCode,onRun,onSubmit){
         var s=ed.selectionStart;
         ed.value=ed.value.slice(0,s)+"  "+ed.value.slice(ed.selectionEnd);
         ed.selectionStart=ed.selectionEnd=s+2;
-        setCode(ed.value); syncGutter();
+        setCode(ed.value); syncGutter(); markSaving();
       }
       if((e.ctrlKey||e.metaKey)&&e.key==="Enter"){ e.preventDefault(); onRun(); }
     });
@@ -1122,7 +1311,7 @@ function wireEditor(q,getCode,setCode,onRun,onSubmit){
   if(sb)sb.addEventListener("click",onSubmit);
   var rc=document.getElementById("reset-code-btn");
   if(rc)rc.addEventListener("click",function(){
-    setCode(q.starter); lastRun=null;
+    setCode(q.starter); lastRun=null; errorLine=null;
     if(view==="test")renderTestQuestion(); else renderPractice();
   });
   document.querySelectorAll("[data-tab]").forEach(function(b){
@@ -1143,9 +1332,32 @@ function refreshPanel(){
   if(tc)tc.innerHTML=activeTab==="tests"
     ?casesHTML(lastRun?lastRun.result:null,lastRun?lastRun.mode:null)
     :outputHTML(lastRun?lastRun.result:null);
+  var hasError=!!(lastRun&&lastRun.result&&lastRun.result.error);
   document.querySelectorAll("[data-tab]").forEach(function(x){
     x.classList.toggle("active",x.getAttribute("data-tab")===activeTab);
+    if(x.getAttribute("data-tab")==="output")
+      x.innerHTML="Output"+(hasError?'<span class="tab-badge">Error</span>':"");
   });
+}
+/* After Run/Submit: remember the failing line for the gutter highlight
+   and bring the error panel into view so it cannot be missed. */
+function afterRunUI(result){
+  errorLine=result&&result.error?result.error.line||null:null;
+  var ed=document.getElementById("code-editor"),gutter=document.getElementById("gutter");
+  if(ed&&gutter){
+    var n=ed.value.split("\n").length,lines=[];
+    for(var i=1;i<=n;i++)
+      lines.push(i===errorLine?'<span class="err-line">'+i+"</span>":String(i));
+    gutter.innerHTML=lines.join("\n");
+    if(errorLine)ed.scrollTop=Math.max(0,(errorLine-3)*24);
+    gutter.scrollTop=ed.scrollTop;
+  }
+  if(result&&result.error){
+    setTimeout(function(){
+      var panel=document.querySelector(".sql-error");
+      if(panel)panel.scrollIntoView({behavior:"smooth",block:"start"});
+    },60);
+  }
 }
 function noOptionResult(){
   return {cases:[{name:"Select an option",pass:false,detail:"Please select one option first, then press Submit."}],
@@ -1154,13 +1366,32 @@ function noOptionResult(){
 
 /* ---------------- Practice view ---------------- */
 function openPractice(i){
-  currentQ=i; lastRun=null; activeTab="tests"; showHint=false; showSolution=false;
+  currentQ=i; lastRun=null; errorLine=null; activeTab="tests"; showHint=false; showSolution=false;
   practiceTimerStart=Date.now();
   renderPractice();
   window.scrollTo(0,0);
 }
 function practiceCode(q){
-  return practice.codes[q.id]!=null?practice.codes[q.id]:q.starter;
+  if(practice.codes[q.id]!=null)return practice.codes[q.id];
+  if(practice.accepted[q.id])return practice.accepted[q.id].code;
+  return q.starter;
+}
+function fmtSavedAt(at){
+  if(!at)return null;
+  var d=new Date(at);
+  return d.toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"})+
+    ", "+d.toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit"});
+}
+function acceptedBannerHTML(q){
+  var acc=practice.accepted[q.id];
+  if(!acc||q.type!=="coding")return "";
+  var when=fmtSavedAt(acc.at);
+  var edited=practiceCode(q)!==acc.code;
+  return '<div class="accepted-banner"><span>✓ Accepted code saved'+
+    (when?" on "+esc(when):"")+"."+
+    (edited?" You have edited the code since then — your saved accepted version is safe.":"")+
+    '</span><div class="spacer"></div>'+
+    '<button class="btn-sm" id="restore-saved-btn">Restore saved code</button></div>';
 }
 function renderPractice(){
   view="practice"; stopTimers();
@@ -1191,6 +1422,8 @@ function renderPractice(){
       editorPanelHTML(q,q.type==="coding"?practiceCode(q):"",
         {mcqSelected:practice.mcq[q.id]!=null?practice.mcq[q.id]:null,
          mcqLocked:false,
+         banner:acceptedBannerHTML(q),
+         savedLabel:(practice.codes[q.id]!=null||practice.accepted[q.id])?"Saved ✓":null,
          mcqResult:lastRun&&lastRun.mode==="submit"?lastRun.result:null})+
     "</div></div>";
   document.getElementById("back-btn").addEventListener("click",renderDashboard);
@@ -1203,6 +1436,12 @@ function renderPractice(){
   var loadSol=document.getElementById("load-solution-btn");
   if(loadSol)loadSol.addEventListener("click",function(){
     practice.codes[q.id]=q.solution; savePractice(); renderPractice();
+  });
+  var restoreBtn=document.getElementById("restore-saved-btn");
+  if(restoreBtn)restoreBtn.addEventListener("click",function(){
+    practice.codes[q.id]=practice.accepted[q.id].code;
+    savePractice(); lastRun=null; errorLine=null; activeTab="tests";
+    renderPractice();
   });
   if(q.type==="mcq"){
     document.querySelectorAll('input[name="mcq-opt"]').forEach(function(r){
@@ -1220,7 +1459,7 @@ function renderPractice(){
     function(){
       if(q.type!=="coding")return;
       lastRun={mode:"run",result:evaluate(q,practiceCode(q),false)};
-      activeTab="output"; refreshPanel();
+      activeTab="output"; refreshPanel(); afterRunUI(lastRun.result);
     },
     function(){
       var result;
@@ -1237,9 +1476,16 @@ function renderPractice(){
       practice.attempts[q.id]=(practice.attempts[q.id]||0)+1;
       if(practice.scores[q.id]==null||result.score>practice.scores[q.id])practice.scores[q.id]=result.score;
       practice.status[q.id]=(practice.scores[q.id]>=q.marks)?"solved":"attempted";
+      if(q.type==="coding"&&result.total>0&&result.passed===result.total){
+        /* Accepted: permanently snapshot this exact code. Later edits
+           autosave as a draft and never overwrite this snapshot. */
+        practice.accepted[q.id]={code:practiceCode(q),at:Date.now()};
+        practice.codes[q.id]=practiceCode(q);
+      }
       savePractice();
-      activeTab="tests";
+      activeTab=result.error?"output":"tests";
       renderPractice();
+      afterRunUI(result);
     });
   practiceTimerInt=setInterval(function(){
     var el=document.getElementById("practice-timer");
@@ -1260,6 +1506,8 @@ function renderInstructions(){
     "<li>The test contains <b>"+QUESTIONS.length+" questions</b> — 8 SQL coding questions and 1 multiple-choice question. Total marks: <b>"+TOTAL_MARKS+"</b>.</li>"+
     "<li>The time limit is <b>45 minutes</b>. When the timer reaches zero, the test will be submitted automatically.</li>"+
     "<li>For every coding question, use <b>Run</b> to check your output on the sample data. On <b>Submit</b>, all test cases — including the hidden test case — are checked and your output is matched with the expected output.</li>"+
+    "<li>If your SQL has an error, pressing <b>Run</b> shows the exact error message, the statement that failed, what it means and how to fix it. Read the error carefully before changing your code.</li>"+
+    "<li>Your code autosaves as you type. Code that passes all test cases is saved permanently with the date and time, and stays available in the Review section after the test.</li>"+
     "<li>Marks are awarded in proportion to the test cases passed. Partial credit is available.</li>"+
     "<li><b>Hints and solutions are not available during the test.</b> Solutions can be viewed in the Review section after the test ends.</li>"+
     "<li>Use the question palette (1–9) to move to any question. Your code is saved automatically when you switch questions.</li>"+
@@ -1276,7 +1524,7 @@ function startTest(){
   test={codes:{},mcq:{},results:{},idx:0,
     startedAt:Date.now(),endTime:Date.now()+45*60*1000,finished:false,duration:0};
   QUESTIONS.forEach(function(q){ if(q.type==="coding")test.codes[q.id]=q.starter; });
-  lastRun=null; activeTab="tests"; showHint=false; showSolution=false;
+  lastRun=null; errorLine=null; activeTab="tests"; showHint=false; showSolution=false;
   renderTestQuestion();
   window.scrollTo(0,0);
 }
@@ -1301,7 +1549,10 @@ function renderTestQuestion(){
   view="test"; stopTimers();
   var q=QUESTIONS[test.idx];
   var savedResult=test.results[q.id];
-  if(savedResult&&!lastRun)lastRun={mode:"submit",result:savedResult};
+  if(savedResult&&!lastRun){
+    lastRun={mode:"submit",result:savedResult};
+    if(savedResult.error)errorLine=savedResult.error.line||null;
+  }
   var nav='<div class="nav-row">'+
     (test.idx>0?'<button id="prev-q">← Previous Question</button>':"")+
     '<div class="spacer"></div>'+
@@ -1317,6 +1568,7 @@ function renderTestQuestion(){
       '</div><div class="panel-body">'+statementHTML(q)+nav+"</div></div>"+
       editorPanelHTML(q,q.type==="coding"?test.codes[q.id]:"",
         {testMode:true,mcqSelected:test.mcq[q.id]!=null?test.mcq[q.id]:null,
+         savedLabel:testAttempted(q)?"Saved ✓":null,
          mcqLocked:false,mcqResult:null})+
     "</div></div>";
   document.querySelectorAll("[data-pal]").forEach(function(b){
@@ -1343,7 +1595,7 @@ function renderTestQuestion(){
     function(){
       if(q.type!=="coding")return;
       lastRun={mode:"run",result:evaluate(q,test.codes[q.id],false)};
-      activeTab="output"; refreshPanel();
+      activeTab="output"; refreshPanel(); afterRunUI(lastRun.result);
     },
     function(){
       var result;
@@ -1358,8 +1610,9 @@ function renderTestQuestion(){
       }
       test.results[q.id]=result;
       lastRun={mode:"submit",result:result};
-      activeTab="tests";
+      activeTab=result.error?"output":"tests";
       renderTestQuestion();
+      afterRunUI(result);
     });
   updateTestTimer();
   testTimerInt=setInterval(updateTestTimer,1000);
@@ -1372,7 +1625,7 @@ function refreshPalette(){
   });
 }
 function gotoTestQuestion(i){
-  test.idx=i; lastRun=null; activeTab="tests";
+  test.idx=i; lastRun=null; errorLine=null; activeTab="tests";
   renderTestQuestion();
   window.scrollTo(0,0);
 }
@@ -1501,7 +1754,7 @@ function renderReview(){
       "</div></div>"+
       '<div class="panel"><div class="panel-head"><span class="ptitle">Test Cases &amp; Output</span></div>'+
       '<div class="panel-body">'+casesHTML(r,"submit")+
-      (r.output&&r.output.length?"<h3>Output</h3>"+outputHTML(r):"")+codeBlock+"</div></div>"+
+      (r.output&&r.output.length?"<h3>Output</h3>"+outputHTML(r,true):"")+codeBlock+"</div></div>"+
     "</div></div>";
   document.getElementById("review-back").addEventListener("click",renderResult);
   document.querySelectorAll("[data-rev-pal]").forEach(function(b){
